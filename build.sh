@@ -67,7 +67,7 @@ step() { echo; echo "==> $*"; }
 PY=/usr/bin/python3
 
 step "Checking Xcode"
-xcodebuild -version | head -1 || { echo "Xcode is required (xcode-select --install / install Xcode)" >&2; exit 1; }
+xcodebuild -version || { echo "Xcode is required (xcode-select --install / install Xcode)" >&2; exit 1; }
 [ "$(uname -s)" = Darwin ] || { echo "macOS only" >&2; exit 1; }
 
 if [ $VIEWER -eq 1 ]; then

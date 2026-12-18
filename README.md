@@ -27,6 +27,18 @@ repository folder; it does not use Homebrew and installs nothing system-wide.
 No Apple developer account or code-signing certificate is needed: the app is
 signed ad hoc.
 
+## Installing with Nix
+
+With the [requirements above](#requirements) and Nix flakes enabled, you can
+build and run Origami Studio without cloning the repository.
+
+```sh
+nix run github:facebookincubator/origami-oss
+```
+
+See [Installing with Nix](nix/README.md) to install Studio in a profile or
+add it to a nix-darwin or Home Manager configuration.
+
 ## Building from source
 
 ```sh

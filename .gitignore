@@ -12,6 +12,10 @@ DerivedData/
 *.xcresult
 .swiftpm/
 
+# Nix build links
+/result
+/result-*
+
 # Xcode user state
 xcuserdata/
 *.xcuserstate
