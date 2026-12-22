@@ -27,8 +27,8 @@
 #import <HelpLinksCore/DEHelpLinks.h>
 #import <HelpLinksCore/DEHelpLinksProvider.h>
 #import <PixelcloudPreferences/DEPixelcloudPreferences.h>
+#import <Utils/DESafeAccess.h>
 #import <Utils/NSError+DEAdditions.h>
-
 
 @interface NSDocumentController (Private)
 - (BOOL)_hasOverrideForSelector:(SEL)selector;
@@ -36,6 +36,7 @@
 
 @implementation DEDocumentController {
   NSHashTable<id<DEDocumentControllerDocumentObserver>> *_observers;
+  NSCountedSet<NSURL *> *_openingScratchURLs;
   BOOL _isDuplicatingATemplate;
 }
 
@@ -55,6 +56,7 @@
   if (self) {
     _lastUsedDeviceKey = DEDefaultDeviceKey;
     _observers = [NSHashTable weakObjectsHashTable];
+    _openingScratchURLs = [NSCountedSet new];
     _documentRegistry = [DEDocumentRegistry new];
   }
   return self;
@@ -164,7 +166,6 @@ NSArray<NSURL *> *DEAllDocumentTemplatesURL(void)
                      display:(BOOL)displayDocument
            completionHandler:(void (^)(NSDocument *_Nullable, BOOL, NSError *_Nullable))completionHandler
 {
-
   if ([self checkIfDeprecatedSystemMakerDocument:urlOrNil]) {
     completionHandler(nil, NO, nil);
     return;
@@ -197,6 +198,57 @@ NSArray<NSURL *> *DEAllDocumentTemplatesURL(void)
   }];
 
   [super openDocumentWithContentsOfURL:url display:displayDocument completionHandler:completionHandler];
+}
+
+- (void)openScratchDocumentWithContentsOfURL:(NSURL *)url
+                           completionHandler:
+                             (void (^)(NSDocument *_Nullable, BOOL, NSError *_Nullable))completionHandler
+{
+  // Don't change the policy of an already-open document or record another open for it.
+  if (NSDocument *const document = [self documentForURL:url]) {
+    [document showWindows];
+    completionHandler(document, YES, nil);
+    return;
+  }
+
+  NSURL *const recentURL = url.URLByStandardizingPath.URLByResolvingSymlinksInPath ?: url;
+  [_openingScratchURLs addObject:recentURL];
+  [self.delegate documentControllerWillCreateOrOpenDocument:self];
+  // Use AppKit's coordinated open, but don't close any untitled documents when opening a scratch file.
+  [super openDocumentWithContentsOfURL:url
+                               display:YES
+                     completionHandler:^(NSDocument *_Nullable opened, BOOL alreadyOpen, NSError *_Nullable error) {
+                       [self->_openingScratchURLs removeObject:recentURL];
+                       completionHandler(opened, alreadyOpen, error);
+                     }];
+}
+
+#pragma mark - Open Recent
+
+- (void)noteNewRecentDocument:(NSDocument *)document
+{
+  if (DESafeCastToClass(document, DEDocument).omitsFromRecentDocuments) {
+    return;
+  }
+  [super noteNewRecentDocument:document];
+}
+
+- (void)noteNewRecentDocumentURL:(NSURL *)url
+{
+  NSURL *const recentURL = url.URLByStandardizingPath.URLByResolvingSymlinksInPath;
+  if (recentURL && [_openingScratchURLs containsObject:recentURL]) {
+    return;
+  }
+  // Some AppKit paths supply just a URL. Save As may supply the destination before fileURL changes.
+  for (NSDocument *document in self.documents) {
+    DEDocument *const origamiDocument = DESafeCastToClass(document, DEDocument);
+    if (origamiDocument.omitsFromRecentDocuments &&
+        ([recentURL isEqual:document.fileURL.URLByStandardizingPath.URLByResolvingSymlinksInPath] ||
+         [origamiDocument isSavingToURL:url])) {
+      return;
+    }
+  }
+  [super noteNewRecentDocumentURL:url];
 }
 
 - (BOOL)checkIfDeprecatedSystemMakerDocument:(nullable NSURL *)url
@@ -250,6 +302,13 @@ NSArray<NSURL *> *DEAllDocumentTemplatesURL(void)
 
 - (void)addDocument:(NSDocument *)document
 {
+  // AppKit registers a new document before showing its windows and before the open completion.
+  if (_openingScratchURLs.count) {
+    NSURL *const recentURL = document.fileURL.URLByStandardizingPath.URLByResolvingSymlinksInPath;
+    if (recentURL && [_openingScratchURLs containsObject:recentURL]) {
+      DESafeCastToClass(document, DEDocument).omitsFromRecentDocuments = YES;
+    }
+  }
   [super addDocument:document];
   [_documentRegistry registerDocument:document];
   for (const id<DEDocumentControllerDocumentObserver> obs in _observers.allObjects) {
