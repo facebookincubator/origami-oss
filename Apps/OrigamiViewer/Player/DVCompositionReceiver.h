@@ -41,6 +41,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)writeResourceChunk:(PTData *)chunk;
 
+/// Discards an unfinished transfer without notifying the delegate.
+- (void)cancel;
+
 @end
 
 NS_ASSUME_NONNULL_END

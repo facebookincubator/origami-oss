@@ -156,6 +156,18 @@ static NSString *_Nullable DVSafeRelativePath(const std::string &name)
   }
 }
 
+- (void)cancel
+{
+  for (const auto &[name, handle] : _handles) {
+    [handle closeAndReturnError:nil];
+  }
+  _handles.clear();
+  if (_writeURL != nil) {
+    [[NSFileManager defaultManager] removeItemAtURL:_writeURL error:nil];
+    _writeURL = nil;
+  }
+}
+
 - (void)_finish
 {
   NSURL *const writeURL = _writeURL;
@@ -171,6 +183,7 @@ static NSString *_Nullable DVSafeRelativePath(const std::string &name)
     [self _failWithMessage:@"Could not move the bundle into place" error:error];
     return;
   }
+  _writeURL = nil;
   [self.delegate compositionReceiver:self didWritePrototypeToURL:finalURL];
 }
 
