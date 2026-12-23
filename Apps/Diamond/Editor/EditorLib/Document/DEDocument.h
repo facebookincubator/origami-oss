@@ -194,14 +194,8 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
 
 @property (nonatomic, readonly, assign) BOOL isLoading;
 
-/// Set before a scratch document is shown. The policy follows the open instance, including after Save As.
-@property (nonatomic, assign) BOOL omitsFromRecentDocuments;
-
-/// True from the start of a save request through AppKit's save completion.
+/// True while a save request is in progress, until AppKit completes it.
 @property (nonatomic, readonly, assign) BOOL isSaving;
-
-/// Also match the destination of a save in progress, before AppKit updates fileURL.
-- (BOOL)isSavingToURL:(NSURL *)url;
 
 /// Only call this when the document is closing or app is terminating to make sure that we teardown anything related to this document.
 - (void)tearDown;

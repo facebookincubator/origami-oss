@@ -38,7 +38,6 @@ using namespace diamond::engine;
 NS_ASSUME_NONNULL_BEGIN
 
 @interface DEMCPSaveTrackingDocument : DEDocument
-@property (atomic, copy, nullable) NSURL *expectedDestination;
 @property (atomic) BOOL sawActiveSave;
 @end
 
@@ -50,9 +49,7 @@ NS_ASSUME_NONNULL_BEGIN
   originalContentsURL:(nullable NSURL *)originalContentsURL
                 error:(NSError **)error
 {
-  if (NSURL *const destination = self.expectedDestination) {
-    self.sawActiveSave = self.isSaving && [self isSavingToURL:destination];
-  }
+  self.sawActiveSave = self.isSaving;
   return [super writeToURL:url
                     ofType:typeName
           forSaveOperation:saveOperation
@@ -145,19 +142,18 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)test_saveWritesTheDocumentToItsFile
 {
   NSURL *const url = [_directory URLByAppendingPathComponent:@"saved.origami" isDirectory:NO];
-  _document.expectedDestination = url;
+  XCTAssertFalse(_document.isSaving);
   XCTestExpectation *const saved = [self expectationWithDescription:@"first save"];
   [_document saveToURL:url
                 ofType:DOrigamiDocumentType
       forSaveOperation:NSSaveAsOperation
      completionHandler:^(NSError *error) {
        XCTAssertNil(error);
+       XCTAssertTrue(self->_document.sawActiveSave);
+       XCTAssertFalse(self->_document.isSaving);
        [saved fulfill];
      }];
   [self waitForExpectations:@[ saved ] timeout:30];
-  XCTAssertTrue(_document.sawActiveSave);
-  XCTAssertFalse(_document.isSaving);
-  XCTAssertFalse([_document isSavingToURL:url]);
 
   NSString *const speed = [[_document.modelController
     compactIdentifierRegistryForContainer:_document.modelController.composition.root] compactStringForIdentifier:2000];

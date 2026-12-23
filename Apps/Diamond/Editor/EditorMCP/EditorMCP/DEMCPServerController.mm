@@ -62,7 +62,7 @@ static NSString *const kDEMCPServerInstructions =
   @"Run: runtime_values (this frame), logs (over time), render_tree (layers drawn), viewer_image (picture), restart_prototype, set_paused (Origami Studio pauses background documents).\n"
   @"The user: editor_state (where they are, what they selected), show (take them there).\n"
   @"Code: read_source.\n"
-  @"Files: open_document (set add_to_recents to false for scratch files), save, close_document (saved and unmodified only).\n"
+  @"Files: open_document, save, close_document (saved and unmodified only).\n"
   @"Document Info (name, description, author, version, preview video): document_info, set_document_info.";
 
 NS_ASSUME_NONNULL_BEGIN

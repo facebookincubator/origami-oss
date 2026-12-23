@@ -65,12 +65,6 @@ NS_ASSUME_NONNULL_BEGIN
     @"type" : @"object",
     @"properties" : @ {
       @"path" : @ {@"type" : @"string", @"description" : @"The absolute path to a .origami file."},
-      @"add_to_recents" : @ {
-        @"type" : @"boolean",
-        @"default" : @YES,
-        @"description" : @"Set to false for a scratch file. The opened instance stays out of Open Recent, even after "
-                         @"Save As. Does not change the policy of a document that is already open."
-      },
     },
     @"required" : @[ @"path" ],
   };
@@ -84,21 +78,12 @@ NS_ASSUME_NONNULL_BEGIN
     DESafeCallBlock(completion, [DEMCPToolResult errorWithMessage:DEMCPOrigamiFileError(path)]);
     return;
   }
-  NSNumber *const addToRecents = DESafeCastToClass(arguments[@"add_to_recents"], NSNumber);
-  if (arguments[@"add_to_recents"] &&
-      (!addToRecents || CFGetTypeID((__bridge CFTypeRef)addToRecents) != CFBooleanGetTypeID())) {
-    DESafeCallBlock(completion, [DEMCPToolResult errorWithMessage:@"add_to_recents must be a Boolean."]);
-    return;
-  }
-  void (^didOpen)(NSDocument *_Nullable, BOOL, NSError *_Nullable) =
-    ^(NSDocument *_Nullable opened, BOOL alreadyOpen, NSError *_Nullable error) {
-      [self _didOpenDocument:DESafeCastToClass(opened, DEDocument) path:path completion:completion];
-    };
-  if (addToRecents && !addToRecents.boolValue) {
-    [_documentController openScratchDocumentWithContentsOfURL:url completionHandler:didOpen];
-  } else {
-    [_documentController openDocumentWithContentsOfURL:url display:YES completionHandler:didOpen];
-  }
+  [_documentController
+    openDocumentWithContentsOfURL:url
+                          display:YES
+                completionHandler:^(NSDocument *_Nullable opened, BOOL alreadyOpen, NSError *_Nullable error) {
+                  [self _didOpenDocument:DESafeCastToClass(opened, DEDocument) path:path completion:completion];
+                }];
 }
 
 - (void)_didOpenDocument:(nullable DEDocument *)opened path:(NSString *)path completion:(DEMCPToolCompletion)completion

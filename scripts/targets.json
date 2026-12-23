@@ -9403,12 +9403,12 @@
    "type": "test",
    "srcs": [
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPChangesSinceTests.mm",
+    "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPCloseDocumentToolTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPCommentTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPComponentTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPContainerReaderTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPDescribeTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPDocumentInfoTests.mm",
-    "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPDocumentLifecycleTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPEditTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPEditorStateTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPGroupTests.mm",

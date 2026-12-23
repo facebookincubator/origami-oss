@@ -112,7 +112,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 
   BOOL _isLoading;
   BOOL _wasDraft;
-  NSCountedSet<NSURL *> *_saveDestinations; // Guarded by @synchronized(self).
+  NSUInteger _activeSaveCount; // Guarded by @synchronized(self).
 
   // Record previous prototype active time spent before the document branching by "save as"
   NSTimeInterval _previousPrototypeTotalActiveTimeSpent;
@@ -448,15 +448,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 - (BOOL)isSaving
 {
   @synchronized(self) {
-    return _saveDestinations.count != 0;
-  }
-}
-
-- (BOOL)isSavingToURL:(NSURL *)url
-{
-  NSURL *const saveURL = url.URLByStandardizingPath.URLByResolvingSymlinksInPath;
-  @synchronized(self) {
-    return [_saveDestinations containsObject:saveURL];
+    return _activeSaveCount != 0;
   }
 }
 
@@ -465,12 +457,8 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
    forSaveOperation:(NSSaveOperationType)saveOperation
   completionHandler:(void (^)(NSError *_Nullable))completionHandler
 {
-  NSURL *const saveURL = url.URLByStandardizingPath.URLByResolvingSymlinksInPath ?: url;
   @synchronized(self) {
-    if (!_saveDestinations) {
-      _saveDestinations = [NSCountedSet new];
-    }
-    [_saveDestinations addObject:saveURL];
+    ++_activeSaveCount;
   }
   auto __weak weakSelf = self;
   [super saveToURL:url
@@ -498,7 +486,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 
       strongSelf->_wasDraft = NO;
       @synchronized(strongSelf) {
-        [strongSelf->_saveDestinations removeObject:saveURL];
+        --strongSelf->_activeSaveCount;
       }
       // Call the original completion block
       if (completionHandler) {

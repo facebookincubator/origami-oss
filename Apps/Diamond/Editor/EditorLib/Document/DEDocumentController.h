@@ -45,12 +45,6 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 - (void)newDocumentFromTemplateWithURL:(NSURL *)URL sender:(nullable id)sender;
 
-/// Opens and shows a scratch file without adding its document instance to Open Recent.
-/// If the document is already open, its existing policy is left unchanged.
-- (void)openScratchDocumentWithContentsOfURL:(NSURL *)url
-                           completionHandler:
-                             (void (^)(NSDocument *_Nullable, BOOL, NSError *_Nullable))completionHandler;
-
 /// The last device key that was used for opening a document.
 @property (nonatomic, readwrite, copy) NSString *lastUsedDeviceKey;
 
