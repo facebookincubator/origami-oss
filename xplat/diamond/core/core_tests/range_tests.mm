@@ -90,6 +90,20 @@ using namespace diamond;
   XCTAssertTrue(i3.isEmpty());
 }
 
+- (void)testEmptyRangeInsideAnotherRangeDoesNotIntersect {
+  const Range range(1, 5);
+  const Range empty(3, 0);
+
+  XCTAssertFalse(range.intersects(empty));
+  XCTAssertFalse(empty.intersects(range));
+  XCTAssertTrue(intersectionRange(range, empty) == Range());
+  XCTAssertTrue(intersectionRange(empty, range) == Range());
+  XCTAssertTrue(leftOuterRange(range, empty).isEmpty());
+  XCTAssertTrue(leftOuterRange(empty, range).isEmpty());
+  XCTAssertTrue(rightOuterRange(range, empty).isEmpty());
+  XCTAssertTrue(rightOuterRange(empty, range).isEmpty());
+}
+
 - (void)testUnionRange {
   // Union of two contiguous ranges.
   Range r1(0, 3);

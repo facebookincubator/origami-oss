@@ -43,38 +43,31 @@ bool Range::intersects(const Range& other) const {
 #pragma mark - Utility methods
 
 Range intersectionRange(const Range& r1, const Range& r2) {
-  unsigned long max1 = r1.maxRange();
-  unsigned long max2 = r2.maxRange();
-  unsigned long minMax = std::min(max1, max2);
-  if (r2.location <= r1.location && r1.location < max2) {
-    return {r1.location, minMax - r1.location};
-  } else if (r1.location <= r2.location && r2.location < max1) {
-    return {r2.location, minMax - r2.location};
+  const auto start = std::max(r1.location, r2.location);
+  const auto end = std::min(r1.maxRange(), r2.maxRange());
+  if (start >= end) {
+    return {};
   }
-  return {};
+  return {start, end - start};
 }
 
 Range leftOuterRange(const Range& r1, const Range& r2) {
-  unsigned long max1 = r1.maxRange();
-  unsigned long max2 = r2.maxRange();
-  if (r2.location <= r1.location && r1.location < max2) {
-    return {r2.location, r1.location - r2.location};
-  } else if (r1.location <= r2.location && r2.location < max1) {
-    return {r1.location, r2.location - r1.location};
+  const auto overlap = intersectionRange(r1, r2);
+  if (overlap.isEmpty()) {
+    return {};
   }
-  return {};
+  const auto start = std::min(r1.location, r2.location);
+  return {start, overlap.location - start};
 }
 
 Range rightOuterRange(const Range& r1, const Range& r2) {
-  unsigned long max1 = r1.maxRange();
-  unsigned long max2 = r2.maxRange();
-  unsigned long minMax = std::min(max1, max2);
-  unsigned long maxMax = std::max(max1, max2);
-  if (((r2.location <= r1.location && r1.location < max2)) ||
-      ((r1.location <= r2.location && r2.location < max1))) {
-    return {minMax, maxMax - minMax};
+  const auto overlap = intersectionRange(r1, r2);
+  if (overlap.isEmpty()) {
+    return {};
   }
-  return {};
+  const auto start = overlap.maxRange();
+  const auto end = std::max(r1.maxRange(), r2.maxRange());
+  return {start, end - start};
 }
 
 Range unionRange(const Range& r1, const Range& r2) {
