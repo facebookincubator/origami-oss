@@ -1976,7 +1976,7 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
   DEValue *lastPortValue = self.portValuesManager.staticPortValues[@(inputs[inputs.count - 1].identifier)];
   if (lastConnection || lastPortValue) {
     if (patchInstance.hasInputCountVariance) {
-      insertionModel = [self modelByChangingInputCount:inputs.count + 1
+      insertionModel = [self modelByChangingInputCount:patchInstance.inputCountVariant + 1
                                               forPatch:patchInstance
                                         insertionModel:insertionModel];
     }
