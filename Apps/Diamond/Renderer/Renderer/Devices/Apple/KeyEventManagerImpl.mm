@@ -16,36 +16,33 @@
 
 #include "KeyEventManagerImpl.h"
 
+#include <set>
+
 #include <Foundation/Foundation.h>
 
 #if TARGET_OS_IPHONE
 namespace diamond::client::input::apple {
-KeyEventManagerImpl::KeyEventManagerImpl()
-  : _queue([NSMutableArray new])
-{
-}
-
 std::optional<std::vector<std::string>> KeyEventManagerImpl::dequeueNextKeysDown()
 {
-  if ([_queue count] == 0) {
-    return std::vector<std::string> {};
-  }
-
+  // Publish a snapshot. Several physical keys can produce the same character.
   std::set<std::string> keys;
-  for (NSString *key in _queue) {
-    keys.insert([key UTF8String]);
+  for (const auto &[keyCode, characters] : _keysDown) {
+    keys.insert(characters);
   }
-  // purge the queue to return all key presses at the moment
-  [_queue removeAllObjects];
   return std::vector<std::string>(keys.begin(), keys.end());
 }
 
 void KeyEventManagerImpl::onPressBegan(NSSet<UIPress *> *presses)
 {
   for (UIPress *press in presses) {
-    NSString *const keyString = keyStringForPress(press);
-    if (keyString.length) {
-      [_queue addObject:keyString];
+    UIKey *const key = press.key;
+    if (!key) {
+      continue;
+    }
+    const auto it = _keyCodeToUnicharMap.find(key.keyCode);
+    NSString *const characters = it != _keyCodeToUnicharMap.end() ? it->second : key.characters;
+    if (characters.length) {
+      _keysDown.try_emplace(key.keyCode, characters.UTF8String);
     }
   }
 }
@@ -53,23 +50,15 @@ void KeyEventManagerImpl::onPressBegan(NSSet<UIPress *> *presses)
 void KeyEventManagerImpl::onPressEnded(NSSet<UIPress *> *presses)
 {
   for (UIPress *press in presses) {
-    NSString *const keyString = keyStringForPress(press);
-    if (keyString.length) {
-      [_queue removeObject:keyString];
+    if (UIKey *const key = press.key) {
+      _keysDown.erase(key.keyCode);
     }
   }
 }
 
-NSString *KeyEventManagerImpl::keyStringForPress(UIPress *const press)
+void KeyEventManagerImpl::clearKeysDown()
 {
-  UIKey *const key = press.key;
-
-  auto it = _keyCodeToUnicharMap.find(key.keyCode);
-  if (it != _keyCodeToUnicharMap.end()) {
-    return it->second;
-  } else {
-    return key.characters;
-  }
+  _keysDown.clear();
 }
 
 bool KeyEventManagerImpl::isHardwareBackButtonPressed() const

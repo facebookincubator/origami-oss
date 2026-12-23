@@ -655,6 +655,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 - (void)viewWillDisappear:(BOOL)animated
 {
   [super viewWillDisappear:animated];
+  [self _clearKeysDown];
   NSNotificationCenter *const center = [NSNotificationCenter defaultCenter];
   [center removeObserver:self name:UIApplicationDidEnterBackgroundNotification object:nil];
   [center removeObserver:self name:UIApplicationWillEnterForegroundNotification object:nil];
@@ -683,6 +684,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 - (void)_appMovedToBackground:(NSNotification *)notification
 {
+  [self _clearKeysDown];
   [_engineBridge setPaused:YES completion:nil];
 }
 
@@ -1227,12 +1229,9 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 #pragma mark - Keyboard and game controller
 
-- (NSArray<NSString *> *)_keysDown
+- (void)_updateKeysDown
 {
   NSMutableArray<NSString *> *const keys = [NSMutableArray array];
-  if (_keyEventManager == nullptr) {
-    return keys;
-  }
   const auto next = _keyEventManager->dequeueNextKeysDown();
   if (next.has_value()) {
     for (const auto &key : next.value()) {
@@ -1241,31 +1240,46 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
       }
     }
   }
-  return keys;
+  [_evaluator threadSafeAccessUserInput:^(id<DRRendererUserInput> input) {
+    input.keysDown = keys;
+  }];
+}
+
+- (void)_clearKeysDown
+{
+  if (_keyEventManager) {
+    _keyEventManager->clearKeysDown();
+    [self _updateKeysDown];
+  }
 }
 
 - (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event
 {
   if (_keyEventManager) {
     _keyEventManager->onPressBegan(presses);
-    NSArray<NSString *> *const keys = [self _keysDown];
-    [_evaluator threadSafeAccessUserInput:^(id<DRRendererUserInput> input) {
-      input.keysDown = keys;
-    }];
+    [self _updateKeysDown];
   }
   [super pressesBegan:presses withEvent:event];
 }
 
-- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event
+- (void)_releaseKeysForPresses:(NSSet<UIPress *> *)presses
 {
   if (_keyEventManager) {
     _keyEventManager->onPressEnded(presses);
-    NSArray<NSString *> *const keys = [self _keysDown];
-    [_evaluator threadSafeAccessUserInput:^(id<DRRendererUserInput> input) {
-      input.keysDown = keys;
-    }];
+    [self _updateKeysDown];
   }
+}
+
+- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event
+{
+  [self _releaseKeysForPresses:presses];
   [super pressesEnded:presses withEvent:event];
+}
+
+- (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event
+{
+  [self _releaseKeysForPresses:presses];
+  [super pressesCancelled:presses withEvent:event];
 }
 
 - (void)gameControllerUpdate:(DRGameControllerEvent)event gameController:(const GameController &)gameController
