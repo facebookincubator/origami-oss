@@ -1354,7 +1354,7 @@ static std::vector<NotificationSelector> _windowObservations()
   if (_currentConnectionHitPatch != nil) {
     if (patchView.patchID == _currentConnectionHitPatch.patchID) {
       // Each port frame will be in the patch's view coordinates, so we convert the point
-      const CGPoint pointInPatch = point - patchView.frame.origin;
+      const CGPoint pointInPatch = locationInGraph - patchView.frame.origin;
       [_currentConnectionHitPatch connectionDragEventAtPoint:pointInPatch];
     } else {
       [_currentConnectionHitPatch connectionDragExitedFrame];
