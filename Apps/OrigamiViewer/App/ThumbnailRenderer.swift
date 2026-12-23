@@ -15,55 +15,23 @@
  */
 
 import OrigamiPlayer
-import OrigamiViewerCore
-import SwiftUI
 import UIKit
 
 /// Prototype thumbnails: the preview Origami Studio stored in the document, else the first
 /// rendered frame, drawn inside the phone frame (iphone7_mask) like the Origami Viewer did.
 @MainActor
-@Observable
-final class ThumbnailCache {
-  private(set) var images: [URL: UIImage] = [:]
-  @ObservationIgnored private var requested: Set<URL> = []
-
-  func image(for prototype: Prototype) -> UIImage? {
-    let key = Self.key(prototype)
-    if images[key] == nil, !requested.contains(key) {
-      requested.insert(key)
-      load(prototype, key: key)
-    }
-    return images[key]
-  }
-
-  private static func key(_ prototype: Prototype) -> URL {
-    // A new modification date (Studio saved again, rename) loads a new thumbnail.
-    var components = URLComponents(url: prototype.url, resolvingAgainstBaseURL: false)
-    components?.fragment = prototype.modificationDate.map { String($0.timeIntervalSince1970) }
-    return components?.url ?? prototype.url
-  }
-
-  private func load(_ prototype: Prototype, key: URL) {
-    let url = prototype.url
-    Task { [weak self] in
+enum ThumbnailRenderer {
+  static func load(_ url: URL, completion: @escaping @MainActor (UIImage?) -> Void) {
+    Task {
       let stored = await Task.detached(priority: .utility) {
         DVPrototypeFiles.storedPreviewImage(forPrototypeAt: url)
       }.value
       if let stored {
-        self?.images[key] = Self.framed(stored)
-      } else {
-        self?.render(url, key: key)
+        completion(framed(stored))
+        return
       }
-    }
-  }
-
-  private func render(_ url: URL, key: URL) {
-    DVPrototypeFiles.renderPreviewImage(forPrototypeAt: url) { [weak self] rendered in
-      MainActor.assumeIsolated {
-        if let rendered {
-          self?.images[key] = Self.framed(rendered)
-        }
-      }
+      let rendered = await DVPrototypeFiles.renderPreviewImage(forPrototypeAt: url)
+      completion(rendered.map(framed))
     }
   }
 

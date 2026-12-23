@@ -15,6 +15,7 @@
  */
 
 import Foundation
+import Observation
 import OrigamiViewerCore
 import Testing
 
@@ -113,5 +114,94 @@ import Testing
     #expect(library.prototypes.map(\.name) == ["Beta", "Alpha"])
     library.sortOrder = .name
     #expect(library.prototypes.map(\.name) == ["Alpha", "Beta"])
+  }
+
+  @Test func thumbnailsReuseUnchangedImagesAndReleaseOldVersions() throws {
+    let library = makeLibrary()
+    let original = try #require(try library.importFile(at: try makeFile("Feed.origami")).first)
+    var loads = 0
+    let cache = ThumbnailCache<NSObject> { _, finish in
+      loads += 1
+      finish(NSObject())
+    }
+    weak var first: NSObject?
+    autoreleasepool {
+      first = cache.image(for: original)
+      #expect(first != nil)
+      #expect(cache.image(for: original) === first)
+      #expect(loads == 1)
+    }
+
+    try FileManager.default.setAttributes(
+      [.modificationDate: Date(timeIntervalSince1970: 100)], ofItemAtPath: original.url.path)
+    library.reload()
+    let updated = try #require(library.prototypes.first)
+    weak var second: NSObject?
+    autoreleasepool {
+      second = cache.image(for: updated)
+      #expect(second != nil)
+    }
+    #expect(first == nil)
+    #expect(loads == 2)
+
+    try library.delete(updated)
+    cache.retainOnly(library.prototypes)
+    #expect(second == nil)
+  }
+
+  @Test func lateThumbnailCannotReplaceANewerSave() throws {
+    let library = makeLibrary()
+    let original = try #require(try library.importFile(at: try makeFile("Feed.origami")).first)
+    var requests: [@MainActor (NSObject?) -> Void] = []
+    let cache = ThumbnailCache<NSObject> { _, finish in requests.append(finish) }
+    #expect(cache.image(for: original) == nil)
+    #expect(cache.image(for: original) == nil)
+    #expect(requests.count == 1)
+
+    try Data("updated".utf8).write(to: original.url)
+    library.reload()
+    let updated = try #require(library.prototypes.first)
+    #expect(cache.image(for: updated) == nil)
+    try #require(requests.count == 2)
+    let latest = NSObject()
+    requests[1](latest)
+    requests[0](NSObject())
+    #expect(cache.image(for: updated) === latest)
+  }
+
+  @Test func removingAPrototypeInvalidatesItsPendingThumbnail() throws {
+    let library = makeLibrary()
+    let prototype = try #require(try library.importFile(at: try makeFile("Feed.origami")).first)
+    var requests: [@MainActor (NSObject?) -> Void] = []
+    let cache = ThumbnailCache<NSObject> { _, finish in requests.append(finish) }
+    #expect(cache.image(for: prototype) == nil)
+    cache.retainOnly([])
+    #expect(cache.image(for: prototype) == nil)
+    try #require(requests.count == 2)
+    requests[0](NSObject())
+    #expect(cache.image(for: prototype) == nil)
+    let replacement = NSObject()
+    requests[1](replacement)
+    #expect(cache.image(for: prototype) === replacement)
+  }
+
+  @Test func failedThumbnailCanRetryAndNotifyTheRow() async throws {
+    let library = makeLibrary()
+    let prototype = try #require(try library.importFile(at: try makeFile("Feed.origami")).first)
+    var requests: [@MainActor (NSObject?) -> Void] = []
+    let cache = ThumbnailCache<NSObject> { _, finish in requests.append(finish) }
+    #expect(cache.image(for: prototype) == nil)
+    try #require(requests.count == 1)
+    requests[0](nil)
+    try await confirmation("Thumbnail loaded") { changed in
+      withObservationTracking {
+        #expect(cache.image(for: prototype) == nil)
+      } onChange: {
+        changed()
+      }
+      try #require(requests.count == 2)
+      requests[1](NSObject())
+    }
+    #expect(cache.image(for: prototype) != nil)
   }
 }
