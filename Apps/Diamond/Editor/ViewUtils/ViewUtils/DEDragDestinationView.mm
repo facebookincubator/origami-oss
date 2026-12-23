@@ -363,7 +363,7 @@ FileExtensionTestBlock (^extensionIsIn)(NSArray *) = ^(NSArray *types) {
   if (filesToImport.count > 0) {
     NSArray *imagesToImport = [filesToImport filter:extensionIsIn([self.class acceptedImageTypes])];
     if (imagesToImport.count > 0) {
-      [self acceptDraggedImages:filesToImport atPoint:point];
+      [self acceptDraggedImages:imagesToImport atPoint:point];
     }
 
     NSArray *videosToImport = [filesToImport filter:extensionIsIn([self.class acceptedVideoTypes])];

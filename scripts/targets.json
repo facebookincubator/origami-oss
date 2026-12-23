@@ -9985,6 +9985,7 @@
     "Apps/Diamond/Editor/ViewUtils/ViewUtilsTests/DECircleViewTests.mm",
     "Apps/Diamond/Editor/ViewUtils/ViewUtilsTests/DECodeEditorDebouncedEditingPluginTests.mm",
     "Apps/Diamond/Editor/ViewUtils/ViewUtilsTests/DECustomBackgroundLayerTests.mm",
+    "Apps/Diamond/Editor/ViewUtils/ViewUtilsTests/DEDragDestinationViewTests.mm",
     "Apps/Diamond/Editor/ViewUtils/ViewUtilsTests/DEOutlineViewTests.mm",
     "Apps/Diamond/Editor/ViewUtils/ViewUtilsTests/DESpaceDraggingGestureRecognizerTests.mm",
     "Apps/Diamond/Editor/ViewUtils/ViewUtilsTests/DETextViewTests.mm",
