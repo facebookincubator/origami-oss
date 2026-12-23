@@ -22,6 +22,7 @@
 #import <EditorLib/DEDocumentController.h>
 #import <EditorLib/DEPatchLibrary.h>
 #import <EditorMCP/DEMCPChangesSinceTool.h>
+#import <EditorMCP/DEMCPCloseDocumentTool.h>
 #import <EditorMCP/DEMCPDescribeTool.h>
 #import <EditorMCP/DEMCPDocumentInfoTool.h>
 #import <EditorMCP/DEMCPEditTool.h>
@@ -61,7 +62,7 @@ static NSString *const kDEMCPServerInstructions =
   @"Run: runtime_values (this frame), logs (over time), render_tree (layers drawn), viewer_image (picture), restart_prototype, set_paused (Origami Studio pauses background documents).\n"
   @"The user: editor_state (where they are, what they selected), show (take them there).\n"
   @"Code: read_source.\n"
-  @"Files: open_document, save.\n"
+  @"Files: open_document, save, close_document (saved and unmodified only).\n"
   @"Document Info (name, description, author, version, preview video): document_info, set_document_info.";
 
 NS_ASSUME_NONNULL_BEGIN
@@ -207,6 +208,7 @@ static NSString *_appVersionForHelperPath(NSString *helperPath)
                  tools:@[
                    [[DEMCPListDocumentsTool alloc] initWithDocumentController:documentController],
                    [[DEMCPOpenDocumentTool alloc] initWithDocumentController:documentController],
+                   [[DEMCPCloseDocumentTool alloc] initWithDocumentController:documentController],
                    [[DEMCPSaveTool alloc] initWithDocumentController:documentController],
                    [[DEMCPDocumentInfoTool alloc] initWithDocumentController:documentController],
                    [[DEMCPSetDocumentInfoTool alloc] initWithDocumentController:documentController],

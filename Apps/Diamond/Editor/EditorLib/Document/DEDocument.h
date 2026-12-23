@@ -194,6 +194,9 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
 
 @property (nonatomic, readonly, assign) BOOL isLoading;
 
+/// True while a save request is in progress, until AppKit completes it.
+@property (nonatomic, readonly, assign) BOOL isSaving;
+
 /// Only call this when the document is closing or app is terminating to make sure that we teardown anything related to this document.
 - (void)tearDown;
 

@@ -112,6 +112,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 
   BOOL _isLoading;
   BOOL _wasDraft;
+  NSUInteger _activeSaveCount; // Guarded by @synchronized(self).
 
   // Record previous prototype active time spent before the document branching by "save as"
   NSTimeInterval _previousPrototypeTotalActiveTimeSpent;
@@ -444,11 +445,21 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
                          }];
 }
 
+- (BOOL)isSaving
+{
+  @synchronized(self) {
+    return _activeSaveCount != 0;
+  }
+}
+
 - (void)saveToURL:(NSURL *)url
              ofType:(NSString *)typeName
    forSaveOperation:(NSSaveOperationType)saveOperation
   completionHandler:(void (^)(NSError *_Nullable))completionHandler
 {
+  @synchronized(self) {
+    ++_activeSaveCount;
+  }
   auto __weak weakSelf = self;
   [super saveToURL:url
                ofType:typeName
@@ -474,6 +485,9 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
       }
 
       strongSelf->_wasDraft = NO;
+      @synchronized(strongSelf) {
+        --strongSelf->_activeSaveCount;
+      }
       // Call the original completion block
       if (completionHandler) {
         completionHandler(error);

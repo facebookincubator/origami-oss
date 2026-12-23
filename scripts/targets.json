@@ -1576,6 +1576,7 @@
     "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPAddResourceOperation.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPAgentDocs.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPChangesSinceTool.mm",
+    "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPCloseDocumentTool.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPCommentOperation.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPContainerRead.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPContainerReader.mm",
@@ -1642,6 +1643,7 @@
     "EditorMCP/DEMCPAddResourceOperation.h": "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPAddResourceOperation.h",
     "EditorMCP/DEMCPAgentDocs.h": "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPAgentDocs.h",
     "EditorMCP/DEMCPChangesSinceTool.h": "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPChangesSinceTool.h",
+    "EditorMCP/DEMCPCloseDocumentTool.h": "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPCloseDocumentTool.h",
     "EditorMCP/DEMCPCommentOperation.h": "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPCommentOperation.h",
     "EditorMCP/DEMCPContainerRead.h": "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPContainerRead.h",
     "EditorMCP/DEMCPContainerReader.h": "Apps/Diamond/Editor/EditorMCP/EditorMCP/DEMCPContainerReader.h",
@@ -9401,6 +9403,7 @@
    "type": "test",
    "srcs": [
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPChangesSinceTests.mm",
+    "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPCloseDocumentToolTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPCommentTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPComponentTests.mm",
     "Apps/Diamond/Editor/EditorMCP/EditorMCPTests/DEMCPContainerReaderTests.mm",
