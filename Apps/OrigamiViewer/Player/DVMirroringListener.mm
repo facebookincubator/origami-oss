@@ -151,6 +151,8 @@ using namespace diamond;
 
 - (void)peripheral:(FBAHPeertalkPeripheral *)peripheral didDisconnect:(id<FBAHChannel>)channel
 {
+  [_receiver cancel];
+  _receiver = nil;
   [self _resignViewer];
 }
 
