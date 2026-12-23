@@ -30,6 +30,7 @@
 #import <Model/DEPatchModel+Search.h>
 #import <Model/DEPatchModel+UnsafeMutations.h>
 #import <Model/DEPatchModel+Utils.h>
+#import <Model/DEPortModel+Mutations.h>
 #import <Model/DETypeInfo.h>
 #import <Model/DETypeInfo+Factories.h>
 #import <Utils/NSArray+DAdditions.h>
@@ -527,6 +528,46 @@ static DEPortModel *portTagged(DEIdentifier tag)
   DEPatchInstance *originalPatch = [root findPatchWithIdentifier:2000];
   auto *replaced = [root modelByReplacingPatch:originalPatch withPatch:toReplace];
   XCTAssertEqual(root.patchGraph.connections.count, replaced.patchGraph.connections.count);
+}
+
+- (void)testReplacingPatchPreservesConnectionWhenOutputTagChanges
+{
+  DERoot *root = [DERoot _fakeRoot:@{
+    @1000 : @ {@"outputs" : @[ @1101 ]},
+    @2000 : @ {@"inputs" : @[ @2001 ]},
+    @"conns" : @ {@2001 : @1101},
+  }];
+
+  DEPatchInstance *original = [root findPatchWithIdentifier:1000];
+  DEPatchInstance *replacement = [DEBuiltinInstance _fakeInstance:3000 withInputs:@[] andOutputs:@[ @3101 ]];
+  DEPortModel *output = [replacement.outputs.firstObject modelWithTag:original.outputs.firstObject.tag + 1];
+  replacement = [replacement modelWithOutputs:@[ output ]];
+
+  BOOL brokeAnyConnections = NO;
+  DERoot *replaced = [root modelByReplacingPatch:original
+                                       withPatch:replacement
+                             brokeAnyConnections:&brokeAnyConnections];
+  XCTAssertFalse(brokeAnyConnections);
+  XCTAssertEqualObjects(replaced.patchGraph.connections, @[ conn(3000, 3101, 2000, 2001) ]);
+}
+
+- (void)testReplacingPatchDoesNotMergeDistinctOutputsOfTheSameType
+{
+  DERoot *root = [DERoot _fakeRoot:@{
+    @1000 : @ {@"outputs" : @[ @1101, @1102 ]},
+    @2000 : @ {@"inputs" : @[ @2001, @2002 ]},
+    @"conns" : @ {@2001 : @1101, @2002 : @1102},
+  }];
+
+  // Only the first output has a matching tag on the replacement.
+  DEPatchInstance *original = [root findPatchWithIdentifier:1000];
+  DEPatchInstance *replacement = [DEBuiltinInstance _fakeInstance:3000 withInputs:@[] andOutputs:@[ @3101 ]];
+  BOOL brokeAnyConnections = NO;
+  DERoot *replaced = [root modelByReplacingPatch:original
+                                       withPatch:replacement
+                             brokeAnyConnections:&brokeAnyConnections];
+  XCTAssertTrue(brokeAnyConnections);
+  XCTAssertEqualObjects(replaced.patchGraph.connections, @[ conn(3000, 3101, 2000, 2001) ]);
 }
 
 - (void)testReplacingLayerPatchWithDifferentIdentifierUpdatesLayerHierarchy

@@ -116,11 +116,14 @@ NS_ASSUME_NONNULL_BEGIN
                                                   isInput:updatingInputPorts];
     }
     if (oldPorts.count == 1 && newPorts == nil) {
-      // If there was no matches by this tag, attempt to connect to other port of the same type. We will only connect
-      // to this port if it is the only port of that type for both the old patch and the new patch.
-      NSArray<DEPortModel *> *newPortsOfSameType = updatingInputPorts
-        ? [newPatch inputsByType:oldPorts.firstObject.typeInfo.type]
-        : [newPatch inputsByType:oldPorts.firstObject.typeInfo.type];
+      // Fall back to type when the tag doesn't match. Don't merge distinct outputs onto one replacement port.
+      const auto type = oldPorts.firstObject.typeInfo.type;
+      NSArray<DEPortModel *> *newPortsOfSameType = @[];
+      if (updatingInputPorts) {
+        newPortsOfSameType = [newPatch inputsByType:type];
+      } else if ([oldPatch outputsByType:type].count == 1) {
+        newPortsOfSameType = [newPatch outputsByType:type];
+      }
       if (newPortsOfSameType.count == 1) {
         newConnections = [self _updateConnectionFromOldPort:oldPorts.firstObject
                                                   toNewPort:newPortsOfSameType.firstObject
