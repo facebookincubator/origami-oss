@@ -21,7 +21,7 @@
 #if TARGET_OS_IPHONE
 #pragma once
 #include <map>
-#include <set>
+#include <string>
 
 #include <UIKit/UIKit.h>
 
@@ -30,15 +30,15 @@
 namespace diamond::client::input::apple {
 class KeyEventManagerImpl final : public IKeyEventManager {
 public:
-  explicit KeyEventManagerImpl();
   std::optional<std::vector<std::string>> dequeueNextKeysDown() override;
   void onPressBegan(NSSet<UIPress *> *presses);
   void onPressEnded(NSSet<UIPress *> *presses);
+  void clearKeysDown();
   bool isHardwareBackButtonPressed() const override;
 
 private:
-  NSString *keyStringForPress(UIPress *const press);
-  NSMutableArray<NSString *> *_queue;
+  // A key's characters can change between press and release if a modifier is released first.
+  std::map<UIKeyboardHIDUsage, std::string> _keysDown;
   std::map<UIKeyboardHIDUsage, NSString *> _keyCodeToUnicharMap = {
     {UIKeyboardHIDUsageKeyboardDeleteOrBackspace, @"\u007f"},
     {UIKeyboardHIDUsageKeyboardRightArrow, @"\uF703"},

@@ -73,7 +73,7 @@ Keys only register while the preview has keyboard focus, because they come from 
 
 - Down is held, not a single-frame event. For one event per press, run it through Pulse.
 - Case counts: in the Mac preview, use the lowercase letter to match a key whether or not Shift is down.
-- On iPhone and iPad with a hardware keyboard, the held-key list is rebuilt from each press event instead of being kept. Pressing a second key while holding a first reports only the new key, and releasing any key clears the list. Presses that carry no characters are skipped. Arrow keys and Delete are converted so that they match the same Key values the editor saves.
+- On iPhone and iPad with a hardware keyboard, holding W and D together keeps both keys down. Releasing D leaves W down. Arrow keys and Delete match the Key values the editor saves. Other presses without characters are skipped.
 - Nothing in the patch checks that a wired-in Key is a single character. Only strings the viewer actually reports can match.
 
 ## JavaScript
@@ -116,7 +116,7 @@ struct KeyboardPatchView: View {
             }
     }
 }
-// UIKit equivalent: override pressesBegan / pressesEnded and track press.key?.characters
+// In UIKit, track characters by keyCode and remove them in pressesEnded and pressesCancelled.
 ```
 
 ## Sample

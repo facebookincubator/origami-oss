@@ -203,13 +203,16 @@
    "swift_version": "5",
    "module_name": "OrigamiViewerTests",
    "glob": {
-    "root": "Apps/OrigamiViewer/Tests",
+    "root": "Apps",
     "srcs": [
-     "*.swift"
+     "OrigamiViewer/Tests/*.swift",
+     "OrigamiViewer/Tests/*.mm",
+     "Diamond/Renderer/Renderer/Devices/Apple/KeyEventManagerImpl.mm"
     ]
    },
    "frameworks": [
     "Foundation",
+    "UIKit",
     "XCTest"
    ],
    "deps": [
