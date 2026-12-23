@@ -60,6 +60,9 @@ struct LibraryView: View {
       .accessibilityIdentifier("PrototypeList")
     }
     .background(Color(uiColor: .systemGroupedBackground))
+    .onChange(of: library.prototypes + library.samples) { _, prototypes in
+      model.thumbnails.retainOnly(prototypes)
+    }
     .sheet(isPresented: $showingSettings) { SettingsView() }
     .sheet(item: $sharing) { item in ActivityView(items: [item.url]) }
     .fileImporter(

@@ -27,7 +27,7 @@ private let log = Logger(subsystem: "com.origami.viewer", category: "Viewer")
 @Observable
 final class AppModel {
   let library: PrototypeLibrary
-  let thumbnails = ThumbnailCache()
+  let thumbnails = ThumbnailCache<UIImage>(load: ThumbnailRenderer.load)
   var alertMessage: String?
 
   @ObservationIgnored private var mirroring: MirroringService?
