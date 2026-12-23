@@ -786,13 +786,25 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   if (!DEPreferences.showInformationBeforeOpeningPrototype) {
     return;
   }
-  NSString *const title = [NSString
-    stringWithFormat:NSLocalizedString(@"To exit the prototype, shake the phone or tap with %lu fingers.", nil),
-                     static_cast<unsigned long>(DEPreferences.numberOfTouchesRequiredToExitPrototype)];
-  UIAlertController *const alert =
-    [UIAlertController alertControllerWithTitle:title
-                                        message:NSLocalizedString(@"You can change this in Settings.", nil)
-                                 preferredStyle:UIAlertControllerStyleAlert];
+  const BOOL shake = DEPreferences.rageShakeEnabled;
+  const BOOL tap = DEPreferences.multiFingerTapToExitEnabled;
+  NSString *title;
+  NSString *message = NSLocalizedString(@"You can change this in Settings.", nil);
+  if (tap) {
+    NSString *const format = shake
+      ? NSLocalizedString(@"To exit the prototype, shake your device or tap with %lu fingers.", nil)
+      : NSLocalizedString(@"To exit the prototype, tap with %lu fingers.", nil);
+    const NSUInteger fingers = std::max<NSUInteger>(2, DEPreferences.numberOfTouchesRequiredToExitPrototype);
+    title = [NSString stringWithFormat:format, static_cast<unsigned long>(fingers)];
+  } else if (shake) {
+    title = NSLocalizedString(@"To exit the prototype, shake your device.", nil);
+  } else {
+    title = NSLocalizedString(@"To exit the prototype, quit and reopen Viewer.", nil);
+    message = NSLocalizedString(@"Both exit gestures are turned off. You can change this in Settings.", nil);
+  }
+  UIAlertController *const alert = [UIAlertController alertControllerWithTitle:title
+                                                                       message:message
+                                                                preferredStyle:UIAlertControllerStyleAlert];
   [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Don't show this again", nil)
                                             style:UIAlertActionStyleDefault
                                           handler:^(UIAlertAction *action) {
