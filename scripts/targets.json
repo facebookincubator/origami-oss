@@ -9936,6 +9936,7 @@
   "EditorUtilsTests": {
    "type": "test",
    "srcs": [
+    "Apps/Diamond/Editor/Utils/EditorUtilsTests/DECharacterToOpacityFormatterTests.mm",
     "Apps/Diamond/Editor/Utils/EditorUtilsTests/DEConnectionDraggingTargetTests.mm",
     "Apps/Diamond/Editor/Utils/EditorUtilsTests/DEGestureUtilsTests.mm",
     "Apps/Diamond/Editor/Utils/EditorUtilsTests/DEMenuSearchManagerTests.mm",

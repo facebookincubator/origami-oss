@@ -20,7 +20,7 @@
 
 @interface DECharacterToOpacityFormatter () {
   NSTimer *_combineValueThresholdTimer;
-  CGFloat _currentDigitOpacityValue;
+  unichar _firstDigit;
 }
 @end
 
@@ -28,35 +28,24 @@
 
 - (BOOL)characterIsValidDigit:(unichar)character
 {
-  // Check the ASCII code to ensure the character is a digit (0 - 9)
-  return (character >= 48 && character <= 57);
+  return character >= '0' && character <= '9';
 }
 
 - (CGFloat)appendCharacterAndFormatAsOpacity:(unichar)character
 {
-  // 48 is ASCII for 0 so this will convert ASCII to the range (0 - 9)
-  unsigned short digitValue = character - 48;
+  const unichar digit = character - '0';
   if (_combineValueThresholdTimer.isValid) {
-    // Map 00 => 0% Opacity
-    if (digitValue == 0 && _currentDigitOpacityValue == 100) {
-      _currentDigitOpacityValue = 0;
-    } else {
-      _currentDigitOpacityValue += digitValue;
-    }
-  } else {
-    _combineValueThresholdTimer = [NSTimer scheduledTimerWithTimeInterval:0.3
-                                                               weakTarget:nil
-                                                                 selector:nil
-                                                                 userInfo:nil
-                                                                  repeats:NO];
-    if (digitValue == 0) {
-      // Map 0 => 100% Opacity
-      _currentDigitOpacityValue = 100;
-    } else {
-      _currentDigitOpacityValue = digitValue * 10;
-    }
+    [_combineValueThresholdTimer invalidate];
+    return (_firstDigit * 10 + digit) / 100.0;
   }
-  return _currentDigitOpacityValue / 100.f;
+
+  _firstDigit = digit;
+  _combineValueThresholdTimer = [NSTimer scheduledTimerWithTimeInterval:0.3
+                                                             weakTarget:nil
+                                                               selector:nil
+                                                               userInfo:nil
+                                                                repeats:NO];
+  return digit == 0 ? 1.0 : digit / 10.0;
 }
 
 @end

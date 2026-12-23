@@ -21,14 +21,9 @@
 
 - (BOOL)characterIsValidDigit:(unichar)character;
 
-/* This method accepts a digit (0-9) and formats it as opacity based on the following:
- * If no digit has been pressed for a certain amount of time the opacity will = digit * 10
- *   - (e.g. 10, 20, 30). If 0 is pressed the opacity will be 100%.
- * If another digit is passed in within the time window then the value of this digit is added to the result:
- *   - (e.g. 10 + 6 = 16). If 0 is pressed again then the opacity will go to 0%.
- *
- * Finally the result is converted to floating point (0-1) and returned.
- */
+/// Returns opacity in [0, 1]. A single digit sets tens of percent, with 0 meaning 100%.
+/// A second digit within 0.3 seconds completes a percentage (05 gives 5%, 00 gives 0%).
+/// The next digit starts a new shortcut.
 - (CGFloat)appendCharacterAndFormatAsOpacity:(unichar)character;
 
 @end
