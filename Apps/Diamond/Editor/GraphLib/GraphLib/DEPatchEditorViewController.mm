@@ -1886,6 +1886,10 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
       [self.editor insertInsertionModel:insertionModel];
       [DEConnectionAnalytics trackCreationOfConnectionWithSource:DEConnectionCreationSourceDrag];
     }
+
+    // A Shift-drop starts another drag before connectionManagerEndedConnectionDragging: runs.
+    // Finalize this patch's temporary input before the next drag can remove it.
+    [_patchEditorView connectionCompletedForTarget:target];
   }
 }
 
