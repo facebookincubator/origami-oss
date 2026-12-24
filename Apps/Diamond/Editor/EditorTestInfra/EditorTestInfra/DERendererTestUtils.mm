@@ -175,7 +175,8 @@ NS_ASSUME_NONNULL_BEGIN
   if (DRRenderStateInspector *renderStateInspector = _testEvaluator.evaluator.renderStateInspector) {
     return renderStateInspector;
   }
-  assert(0);
+  NSLog(@"Wait for a frame to render before accessing the render state inspector.");
+  abort();
 }
 
 #pragma mark - Values And Root
