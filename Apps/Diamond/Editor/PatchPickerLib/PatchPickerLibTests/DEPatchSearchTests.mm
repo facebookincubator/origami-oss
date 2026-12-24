@@ -21,6 +21,7 @@
 #import <Model/DECommonPatches.h>
 #import <Model/DECommonPorts.h>
 #import <Model/DEComposition.h>
+#import <Model/DEPatchModel+Mutations.h>
 #import <Model/DEPatchModel+Search.h>
 #import <Model/DEPatchModel+Utils.h>
 #import <Model/DEPatchPrototypeNameLookup.h>
@@ -166,6 +167,36 @@ using namespace diamond::engine;
     XCTAssertTrue([instance.prototype isEqualToString:DEPatchPrototypeSplitter],
                   @"Expected search result to be a splitter patch");
   }
+}
+
+- (void)testLayerOutputMatchesTheCurrentLayerNameAfterRenaming
+{
+  const DEIdentifier layerID = DEIdentifierCreate();
+  const DEIdentifier outputID = DEIdentifierCreate();
+  DTComposition c = DTComposition()
+                      .child(DTScreen().child(DTGenericLayer(DEPatchPrototypeTextInputLayer, layerID)))
+                      .child(DTBinding({.patch = layerID, .port = "Editing"}, outputID));
+  NSError *error = nil;
+  DETestEditor *testEditor = [DETestEditor editorFromTestComposition:c test:self error:&error];
+  XCTAssertNil(error);
+
+  DEPatchContainer *root = testEditor.modelController.composition.root;
+  DEPatchInstance *layer = [root findPatchWithIdentifier:layerID];
+  XCTAssertEqualObjects([root findPatchWithIdentifier:outputID].prototype, DEPatchPrototypeLayerOutput);
+  root = [root modelWithUpdate:[layer modelByChangingName:@"Recipient"]];
+
+  DEPatchPrototypeNameLookup *lookup = testEditor.modelController.prototypeNameLookup;
+  DEWirelessBroadcastState *wirelessState = [testEditor.editor wirelessBroadcastStateForCurrentContainer:root];
+  NSArray<DEPatchInstance *> *matches = [root findSubpatchesMatchingSearchQuery:@"recipient"
+                                                            prototypeNameLookup:lookup
+                                                         wirelessBroadcastState:wirelessState];
+  XCTAssertEqual(matches.count, 1);
+  XCTAssertEqual(matches.firstObject.identifier, outputID);
+
+  NSArray *oldMatches = [root findSubpatchesMatchingSearchQuery:layer.name
+                                            prototypeNameLookup:lookup
+                                         wirelessBroadcastState:wirelessState];
+  XCTAssertEqual(oldMatches.count, 0);
 }
 
 - (void)testSearchingForLayerBindingName

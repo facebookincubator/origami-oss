@@ -590,27 +590,21 @@
         }];
     }
 
-    BOOL isCombinerBinding = [p.prototype isEqualToString:DEPatchPrototypeCombiner];
-    BOOL isBinding = [p.prototype isEqualToString:DEPatchPrototypeLayerBinding];
-    NSString *layerName = @"";
-
-    // Special case when patch is a layer.combinerBinding or layer.binding and need to query over layer name
-    if (isCombinerBinding || isBinding) {
-      DEIdentifier layerID = p.editorData.layerId;
-
-      DEPatchInstance *foundModel = [self findPatchWithIdentifier:layerID];
-      if (foundModel) {
-        layerName = foundModel.name;
-      }
+    NSString *patchName = p.name;
+    NSString *layerName = nil;
+    if (p.isLayerOutput) {
+      // Output bindings store the layer name at creation, but their title follows layer renames.
+      patchName = [self findPatchWithIdentifier:p.editorData.layerId].name ?: patchName;
+    } else if (p.isLayerBindingOrCombiner) {
+      layerName = [self findPatchWithIdentifier:p.editorData.layerId].name;
     }
 
-    return ([p.name.lowercaseString rangeOfString:lowercaseSearchQuery].location != NSNotFound ||
+    return ([patchName.lowercaseString rangeOfString:lowercaseSearchQuery].location != NSNotFound ||
             (patchNameLookup &&
              [patchNameLookup.lowercaseString rangeOfString:lowercaseSearchQuery].location != NSNotFound) ||
             ((isWirelessReceiver && broadcaster) &&
              [broadcasterName.lowercaseString rangeOfString:lowercaseSearchQuery].location != NSNotFound) ||
-            ((isCombinerBinding || isBinding) && layerName &&
-             [layerName.lowercaseString rangeOfString:lowercaseSearchQuery].location != NSNotFound));
+            (layerName && [layerName.lowercaseString rangeOfString:lowercaseSearchQuery].location != NSNotFound));
   }];
 }
 
