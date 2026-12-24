@@ -2089,122 +2089,85 @@ static std::vector<NotificationSelector> _windowObservations()
                                   }];
 }
 
-// Left arrow pressed
+// Port layouts use the displayed rows, which can differ from the indices in the patch graph.
+static NSUInteger indexOfPort(NSArray<DEPortViewLayout *> *ports, DEIdentifier identifier)
+{
+  return [ports indexOfObjectPassingTest:^BOOL(DEPortViewLayout *layout, NSUInteger idx, BOOL *stop) {
+    return layout.portModel.identifier == identifier;
+  }];
+}
+
+- (void)_moveHorizontallyToInputs:(BOOL)toInputs
+{
+  DEPatchViewLayout *layout = [self layoutForPatch:[self _firstSelectedPatch].identifier];
+  NSArray<DEPortViewLayout *> *ports = toInputs ? layout.inputPortLayouts : layout.outputPortLayouts;
+  if (ports.count == 0) {
+    return;
+  }
+
+  NSUInteger row = 0;
+  if (_focus.target != DEEditorFocusTargetPatch) {
+    row = indexOfPort(toInputs ? layout.outputPortLayouts : layout.inputPortLayouts, _focus.selectedPort);
+    if (row == NSNotFound) {
+      return;
+    }
+  }
+  [self _focusGraphPort:ports[std::min(row, ports.count - 1)].portModel.identifier isInput:toInputs];
+}
+
 - (void)moveLeft:(id)sender
 {
-  if (_focus.target == DEEditorFocusTargetOutputPortDot) {
-    // Switch to inputs
-    DEPatchGraphFoundPortBlock resultBlock =
-      ^(DEPortModel *port, DEPatchInstance *parent, BOOL isInput, NSUInteger idx) {
-        if (isInput) {
-          DECReportMustFix(@"Focus was on outputs but had input port focused");
-          return;
-        }
-        NSArray *searchInputs = DEPreferences.showHiddenPatchesAndPorts ? parent.inputs : parent.visibleInputs;
-        NSUInteger count = searchInputs.count;
-        if (count > 0) {
-          DEPortModel *nextModel = searchInputs[std::min(idx, count - 1)];
-          [self _focusGraphPort:nextModel.identifier isInput:YES];
-        }
-      };
-    [_currentContainer.patchGraph findPortWithIdentifier:_focus.selectedPort withFoundBlock:resultBlock];
+  if (_focus.target == DEEditorFocusTargetOutputPortDot || _focus.target == DEEditorFocusTargetPatch) {
+    [self _moveHorizontallyToInputs:YES];
   } else if (_focus.target == DEEditorFocusTargetInputPortDot || _focus.target == DEEditorFocusTargetInputPortValue) {
-    // Find a connection into this port
     DEConnectionModel *connection = [_currentContainer findConnectionToInputPort:_focus.selectedPort];
-    if (connection) {
+    if (connection && _portPositions.contains(connection.fromPort)) {
       [self _focusGraphPort:connection.fromPort isInput:NO];
-    } else {
-      DLogVerbose(@"TODO: Raycast to visually leftward port");
-    }
-  } else if (_focus.target == DEEditorFocusTargetPatch) {
-    DEPortModel *firstInputPort = [[self _firstSelectedPatch].inputs firstObject];
-    if (firstInputPort) {
-      [self _focusGraphPort:firstInputPort.identifier isInput:YES];
     }
   }
 }
 
-// Left arrow pressed
 - (void)moveRight:(id)sender
 {
-  if (_focus.target == DEEditorFocusTargetInputPortDot || _focus.target == DEEditorFocusTargetInputPortValue) {
-    // Switch to outputs
-    DEPatchGraphFoundPortBlock resultBlock =
-      ^(DEPortModel *port, DEPatchInstance *parent, BOOL isInput, NSUInteger idx) {
-        if (!isInput) {
-          DECReportMustFix(@"Focus was on inputs but had output port focused");
-          return;
-        }
-        NSArray *searchOutputs = DEPreferences.showHiddenPatchesAndPorts ? parent.outputs : parent.visibleOutputs;
-        NSUInteger count = searchOutputs.count;
-        if (count > 0) {
-          DEPortModel *nextModel = searchOutputs[std::min(idx, count - 1)];
-          [self _focusGraphPort:nextModel.identifier isInput:NO];
-        }
-      };
-    [_currentContainer.patchGraph findPortWithIdentifier:_focus.selectedPort withFoundBlock:resultBlock];
+  if (_focus.target == DEEditorFocusTargetInputPortDot || _focus.target == DEEditorFocusTargetInputPortValue ||
+      _focus.target == DEEditorFocusTargetPatch) {
+    [self _moveHorizontallyToInputs:NO];
   } else if (_focus.target == DEEditorFocusTargetOutputPortDot) {
-    BOOL found = NO;
     for (DEConnectionModel *connection in _currentContainer.patchGraph.connections) {
-      if (connection.fromPort == _focus.selectedPort) {
+      if (connection.fromPort == _focus.selectedPort && _portPositions.contains(connection.toPort)) {
         [self _focusGraphPort:connection.toPort isInput:YES];
-        found = YES;
         break;
       }
     }
-    if (!found) {
-      DLogVerbose(@"TODO: Raycast to visually rightward port");
-    }
-  } else if (_focus.target == DEEditorFocusTargetPatch) {
-    DEPortModel *firstOutputPort = [[self _firstSelectedPatch].outputs firstObject];
-    if (firstOutputPort) {
-      [self _focusGraphPort:firstOutputPort.identifier isInput:NO];
-    }
   }
+}
+
+- (void)_movePortFocusDown:(BOOL)down
+{
+  BOOL isInput = _focus.target == DEEditorFocusTargetInputPortDot || _focus.target == DEEditorFocusTargetInputPortValue;
+  if (!isInput && _focus.target != DEEditorFocusTargetOutputPortDot) {
+    return;
+  }
+
+  DEPatchViewLayout *layout = [self layoutForPatch:_focus.selectedPatch];
+  NSArray<DEPortViewLayout *> *ports = isInput ? layout.inputPortLayouts : layout.outputPortLayouts;
+  NSUInteger row = indexOfPort(ports, _focus.selectedPort);
+  if (row >= ports.count) {
+    return;
+  }
+
+  NSUInteger next = (row + (down ? 1 : ports.count - 1)) % ports.count;
+  [self _focusGraphPort:ports[next].portModel.identifier isInput:isInput];
 }
 
 - (void)moveUp:(id)sender
 {
-  if (_focus.target == DEEditorFocusTargetOutputPortDot || _focus.target == DEEditorFocusTargetInputPortDot ||
-      _focus.target == DEEditorFocusTargetInputPortValue) {
-    DEPatchGraphFoundPortBlock resultBlock =
-      ^(DEPortModel *port, DEPatchInstance *parent, BOOL isInput, NSUInteger idx) {
-        NSArray *ports;
-        if (DEPreferences.showHiddenPatchesAndPorts) {
-          ports = isInput ? parent.inputs : parent.outputs;
-        } else {
-          ports = isInput ? parent.visibleInputs : parent.visibleOutputs;
-        }
-        NSInteger count = ports.count;
-        DEPortModel *nextModel = ports[(idx + count - 1) % count];
-        [self _focusGraphPort:nextModel.identifier isInput:isInput];
-      };
-    [_currentContainer.patchGraph findPortWithIdentifier:_focus.selectedPort withFoundBlock:resultBlock];
-  } else if (_focus.target == DEEditorFocusTargetPatch) {
-    DLogVerbose(@"TODO: move patch up visually? Select next patch?");
-  }
+  [self _movePortFocusDown:NO];
 }
 
 - (void)moveDown:(id)sender
 {
-  if (_focus.target == DEEditorFocusTargetOutputPortDot || _focus.target == DEEditorFocusTargetInputPortDot ||
-      _focus.target == DEEditorFocusTargetInputPortValue) {
-    DEPatchGraphFoundPortBlock resultBlock =
-      ^(DEPortModel *port, DEPatchInstance *parent, BOOL isInput, NSUInteger idx) {
-        NSArray *ports;
-        if (DEPreferences.showHiddenPatchesAndPorts) {
-          ports = isInput ? parent.inputs : parent.outputs;
-        } else {
-          ports = isInput ? parent.visibleInputs : parent.visibleOutputs;
-        }
-        NSInteger count = ports.count;
-        DEPortModel *nextModel = ports[(idx + count + 1) % count];
-        [self _focusGraphPort:nextModel.identifier isInput:isInput];
-      };
-    [_currentContainer.patchGraph findPortWithIdentifier:_focus.selectedPort withFoundBlock:resultBlock];
-  } else if (_focus.target == DEEditorFocusTargetPatch) {
-    DLogVerbose(@"TODO: move patch up visually? Select next patch?");
-  }
+  [self _movePortFocusDown:YES];
 }
 
 - (void)centerRect:(CGRect)rect
