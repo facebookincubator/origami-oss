@@ -9605,6 +9605,7 @@
   "GraphLibTests": {
    "type": "test",
    "srcs": [
+    "Apps/Diamond/Editor/GraphLib/GraphLibTests/DEConnectionNavigationTests.mm",
     "Apps/Diamond/Editor/GraphLib/GraphLibTests/DEGraphModelContractTests.mm",
     "Apps/Diamond/Editor/GraphLib/GraphLibTests/DEJavascriptPatchViewTests.mm",
     "Apps/Diamond/Editor/GraphLib/GraphLibTests/DEPatchEditorViewAutoLayoutTests.mm"

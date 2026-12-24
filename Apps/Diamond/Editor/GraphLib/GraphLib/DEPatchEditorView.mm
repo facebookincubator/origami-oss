@@ -2207,6 +2207,44 @@ static std::vector<NotificationSelector> _windowObservations()
   }
 }
 
+- (void)moveRightAndModifySelection:(id)sender
+{
+  [self _cycleConnectedInputsForward:YES];
+}
+
+- (void)moveLeftAndModifySelection:(id)sender
+{
+  [self _cycleConnectedInputsForward:NO];
+}
+
+- (void)_cycleConnectedInputsForward:(BOOL)forward
+{
+  if (_focus.target != DEEditorFocusTargetInputPortDot) {
+    return;
+  }
+
+  DEConnectionModel *current = [_currentContainer findConnectionToInputPort:_focus.selectedPort];
+  if (!current) {
+    return;
+  }
+
+  // Use the same connection order as moveRight: and skip inputs that aren't displayed in the graph.
+  NSArray<DEConnectionModel *> *connections = [_currentContainer findConnectionsFromOutputPort:current.fromPort];
+  NSUInteger index = [connections indexOfObjectIdenticalTo:current];
+  if (index == NSNotFound) {
+    return;
+  }
+
+  for (NSUInteger step = 1; step < connections.count; ++step) {
+    NSUInteger offset = forward ? step : connections.count - step;
+    DEConnectionModel *next = connections[(index + offset) % connections.count];
+    if (_portPositions.contains(next.toPort)) {
+      [self _focusGraphPort:next.toPort isInput:YES];
+      return;
+    }
+  }
+}
+
 - (void)centerRect:(CGRect)rect
 {
   CGFloat W = _scrollView.contentView.documentVisibleRect.size.width;
