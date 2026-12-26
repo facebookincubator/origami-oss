@@ -20,16 +20,45 @@
 
 #import "DRCALayer.h"
 
-@implementation DRNativeViewContainer
+#if !TARGET_OS_IPHONE
 
-#if TARGET_OS_IPHONE
+// AppKit can move view-backed layers above ordinary layers when it commits the first
+// layout. Restore the renderer's order only if the original children are all still here.
+@interface DRNativeViewBackingLayer : DRCALayer
+@property (nonatomic, copy, nullable) NSArray<CALayer *> *modelOrder;
+@end
+
+@implementation DRNativeViewBackingLayer
+
+- (void)layoutSublayers
+{
+  [super layoutSublayers];
+  NSArray<CALayer *> *const children = self.sublayers;
+  if (!_modelOrder || children.count != _modelOrder.count || [children isEqualToArray:_modelOrder]) {
+    return;
+  }
+  for (CALayer *const child in _modelOrder) {
+    if (child.superlayer != self) {
+      return;
+    }
+  }
+  self.sublayers = _modelOrder;
+}
+
+@end
+
+#endif
+
+@implementation DRNativeViewContainer
 
 + (Class)layerClass
 {
+#if TARGET_OS_IPHONE
   return DRCALayer.class;
-}
-
+#else
+  return DRNativeViewBackingLayer.class;
 #endif
+}
 
 - (instancetype)initWithFrame:(CGRect)frame
 {
@@ -40,7 +69,7 @@
 
 #if !TARGET_OS_IPHONE
   self.wantsLayer = YES;
-  self.layer = [DRCALayer layer];
+  self.layer = [self.class.layerClass layer];
 #endif
 
   _renderLayer = DESafeCastToClass(self.layer, DRCALayer);
@@ -56,6 +85,12 @@
 }
 
 #else
+
+- (void)preserveSublayerOrder
+{
+  DRNativeViewBackingLayer *const layer = DESafeCastToClass(self.renderLayer, DRNativeViewBackingLayer);
+  layer.modelOrder = layer.sublayers;
+}
 
 - (BOOL)isFlipped
 {

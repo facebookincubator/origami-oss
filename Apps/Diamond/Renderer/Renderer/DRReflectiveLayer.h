@@ -18,6 +18,7 @@
 #import <QuartzCore/QuartzCore.h>
 
 #import <Renderer/DRCALayer.h>
+#import <Renderer/DRNativeViewContainer.h>
 #import <Utils/DDefines.h>
 #import <diamond/foundation/types.h>
 
@@ -30,6 +31,13 @@ D_INIT_AND_NEW_UNAVAILABLE
 @property (nonatomic, assign) diamond::engine::FloatVec4 tintColor;
 
 @property (nonatomic, copy) NSDictionary<NSString *, id> *props;
+
+@end
+
+API_AVAILABLE(ios(26.0), macos(26.0))
+@interface DRGlassViewContainer : DRNativeViewContainer
+
+- (void)updateGlassWithCornerRadius:(const diamond::engine::FloatVec4 &)cornerRadius;
 
 @end
 

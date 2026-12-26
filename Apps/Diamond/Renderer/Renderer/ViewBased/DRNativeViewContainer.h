@@ -34,6 +34,10 @@ D_INIT_WITH_CODER_UNAVAILABLE
 - (void)placeNativeSubview:(DRView *)nativeSubview atIndex:(NSUInteger)index;
 - (void)reconcileNativeSubviews:(NSArray<DRView *> *)nativeSubviews;
 
+#if !TARGET_OS_IPHONE
+- (void)preserveSublayerOrder;
+#endif
+
 @end
 
 NS_ASSUME_NONNULL_END
