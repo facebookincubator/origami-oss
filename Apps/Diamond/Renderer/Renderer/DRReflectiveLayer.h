@@ -32,6 +32,8 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 @property (nonatomic, copy) NSDictionary<NSString *, id> *props;
 
+- (void)applyFallbackFill;
+
 @end
 
 API_AVAILABLE(ios(26.0), macos(26.0))

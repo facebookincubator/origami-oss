@@ -20,6 +20,8 @@
 
 #import "DRCALayer.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 #if !TARGET_OS_IPHONE
 
 // AppKit can move view-backed layers above ordinary layers when it commits the first
@@ -143,3 +145,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

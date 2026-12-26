@@ -16,12 +16,28 @@
 
 #import "DRReflectiveLayer.h"
 
+#include <algorithm>
+
 #import <Common/DRColor+MainColorSpace.h>
 #import <Utils/DESafeAccess.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
 @implementation DRReflectiveLayer
+
+- (void)applyFallbackFill
+{
+  // Earlier systems can still show the component's shape, tint and light/dark preset.
+  const auto tint = self.tintColor;
+  NSDictionary *const material = DESafeDictionary(self.props[@"reflectiveProps"]);
+  NSDictionary *const fill = DESafeDictionary(material[@"inputFaceColorMatrixFillColor"]);
+  const CGFloat red = tint.w > 0 ? tint.x : DESafeNumber(fill[@"r"]).doubleValue;
+  const CGFloat green = tint.w > 0 ? tint.y : DESafeNumber(fill[@"g"]).doubleValue;
+  const CGFloat blue = tint.w > 0 ? tint.z : DESafeNumber(fill[@"b"]).doubleValue;
+  const CGFloat alpha = tint.w > 0 ? tint.w : DESafeNumber(fill[@"a"]).doubleValue;
+  self.backgroundColor = [DRColor colorWithMainColorSpaceRed:red green:green blue:blue alpha:alpha].CGColor;
+}
+
 @end
 
 @implementation DRGlassViewContainer {
@@ -82,14 +98,15 @@ NS_ASSUME_NONNULL_BEGIN
 #endif
   }
 
-  BOOL interactive = DESafeNumber(layer.props[@"interactive"]).boolValue;
-#if !TARGET_OS_IPHONE
+  BOOL interactive = NO;
+#if TARGET_OS_IPHONE
+  interactive = DESafeBool(layer.props[@"interactive"]);
+#elif __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
   if (@available(macOS 27.0, *)) {
+    interactive = DESafeBool(layer.props[@"interactive"]);
     if (firstUpdate || _interactive != interactive) {
       _glass.effectIsInteractive = interactive;
     }
-  } else {
-    interactive = NO;
   }
 #endif
   // The native view draws its own rounded silhouette, including the expanded
@@ -131,10 +148,10 @@ NS_ASSUME_NONNULL_BEGIN
   if (firstUpdate || _cornerRadius != cornerRadius) {
     _cornerRadius = cornerRadius;
     _glass.cornerConfiguration =
-      [UICornerConfiguration configurationWithTopLeftRadius:[UICornerRadius fixedRadius:MAX(0, cornerRadius.x)]
-                                             topRightRadius:[UICornerRadius fixedRadius:MAX(0, cornerRadius.y)]
-                                           bottomLeftRadius:[UICornerRadius fixedRadius:MAX(0, cornerRadius.z)]
-                                          bottomRightRadius:[UICornerRadius fixedRadius:MAX(0, cornerRadius.w)]];
+      [UICornerConfiguration configurationWithTopLeftRadius:[UICornerRadius fixedRadius:std::max(0.0, cornerRadius.x)]
+                                             topRightRadius:[UICornerRadius fixedRadius:std::max(0.0, cornerRadius.y)]
+                                           bottomLeftRadius:[UICornerRadius fixedRadius:std::max(0.0, cornerRadius.z)]
+                                          bottomRightRadius:[UICornerRadius fixedRadius:std::max(0.0, cornerRadius.w)]];
   }
 #else
   NSAppearance *const appearance =

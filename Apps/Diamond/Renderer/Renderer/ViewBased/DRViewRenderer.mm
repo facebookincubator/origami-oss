@@ -1070,11 +1070,13 @@ static void configureCacheableProperties(CALayer<DRCALayerStorageProtocol> *laye
       if (reflectiveLayer) {
         reflectiveLayer.tintColor = renderLayer.backgroundColor.getFirstColor();
         JSONObj *const props = DESafeDictionary(diamond::engine::objectFromUnstructured(renderLayer.reflectiveProps));
-        if (props) {
-          reflectiveLayer.props = props;
-        }
+        reflectiveLayer.props = props ?: @ {};
       }
-      layerShouldRasterize = NO;
+      if (@available(iOS 26.0, macOS 26.0, *)) {
+        layerShouldRasterize = NO;
+      } else {
+        [reflectiveLayer applyFallbackFill];
+      }
       break;
     }
 
