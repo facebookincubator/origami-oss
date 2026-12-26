@@ -247,6 +247,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   DREvaluator *_Nullable _evaluator;
   DRRenderer *_Nullable _renderer;
 
+  NSMutableSet<UITouch *> *_activeTouches;
   std::map<engine::ID, double> _touchIDToStartTime;
   NSDictionary<NSNumber *, NSArray<DEPatchIndexPathModel *> *> *_Nullable _hitResultsForTouches;
 
@@ -299,6 +300,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
   _cacheDirectoryURL = [NSURL randomTempDirWithError:nil] ?: [NSURL fileURLWithPath:NSTemporaryDirectory()];
   _mirroredFontHandles = [NSMutableDictionary dictionary];
+  _activeTouches = [NSMutableSet set];
 
   [[UIDevice currentDevice] beginGeneratingDeviceOrientationNotifications];
   [[NSNotificationCenter defaultCenter] addObserver:self
@@ -1180,7 +1182,9 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(nullable UIEvent *)event
 {
-  NSSet<UITouch *> *const onScreen = [event touchesForView:self.view] ?: touches;
+  // An interactive glass view can be the touch target. Keep all fingers forwarded
+  // to the player together even when only some of them land on native subviews.
+  [_activeTouches unionSet:touches];
   NSMutableDictionary<NSNumber *, NSArray<DEPatchIndexPathModel *> *> *const hits =
     [(_hitResultsForTouches ?: @{}) mutableCopy];
   for (UITouch *touch in touches) {
@@ -1189,7 +1193,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
     _touchIDToStartTime[touch.hash] = touch.timestamp;
   }
   _hitResultsForTouches = [hits copy];
-  NSArray<DRAbstractTouch *> *const engineTouches = [self _engineTouches:onScreen];
+  NSArray<DRAbstractTouch *> *const engineTouches = [self _engineTouches:_activeTouches];
   [_evaluator threadSafeAccessUserInput:^(id<DRRendererUserInput> input) {
     input.touches = engineTouches;
   }];
@@ -1197,7 +1201,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(nullable UIEvent *)event
 {
-  NSArray<DRAbstractTouch *> *const engineTouches = [self _engineTouches:[event touchesForView:self.view] ?: touches];
+  NSArray<DRAbstractTouch *> *const engineTouches = [self _engineTouches:_activeTouches];
   [_evaluator threadSafeAccessUserInput:^(id<DRRendererUserInput> input) {
     input.touches = engineTouches;
   }];
@@ -1205,8 +1209,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(nullable UIEvent *)event
 {
-  NSMutableSet<UITouch *> *const onScreen = [([event touchesForView:self.view] ?: [NSSet set]) mutableCopy];
-  [onScreen minusSet:touches];
+  [_activeTouches minusSet:touches];
   NSMutableDictionary<NSNumber *, NSArray<DEPatchIndexPathModel *> *> *const hits =
     [(_hitResultsForTouches ?: @{}) mutableCopy];
   for (UITouch *touch in touches) {
@@ -1214,7 +1217,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
     [hits removeObjectForKey:@(touch.hash)];
   }
   _hitResultsForTouches = [hits copy];
-  NSArray<DRAbstractTouch *> *const engineTouches = [self _engineTouches:onScreen];
+  NSArray<DRAbstractTouch *> *const engineTouches = [self _engineTouches:_activeTouches];
   [_evaluator threadSafeAccessUserInput:^(id<DRRendererUserInput> input) {
     input.touches = engineTouches;
   }];

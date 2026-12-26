@@ -33,6 +33,7 @@ NS_ASSUME_NONNULL_BEGIN
 #endif
   diamond::engine::FloatVec4 _tint;
   BOOL _clear;
+  BOOL _interactive;
 }
 
 + (Class)layerClass
@@ -43,7 +44,7 @@ NS_ASSUME_NONNULL_BEGIN
 #if !TARGET_OS_IPHONE
 - (nullable NSView *)hitTest:(NSPoint)point
 {
-  return nil;
+  return _interactive ? [super hitTest:point] : nil;
 }
 #endif
 
@@ -62,7 +63,7 @@ NS_ASSUME_NONNULL_BEGIN
   if (firstUpdate) {
 #if TARGET_OS_IPHONE
     _glass = [[UIVisualEffectView alloc] initWithEffect:nil];
-    _glass.userInteractionEnabled = NO;
+    _glass.multipleTouchEnabled = YES;
 #else
     _glass = [[NSGlassEffectView alloc] initWithFrame:self.bounds];
     _glass.contentView = [[NSView alloc] initWithFrame:self.bounds];
@@ -70,12 +71,40 @@ NS_ASSUME_NONNULL_BEGIN
 #endif
     [self addSubview:_glass];
   }
-  if (!CGRectEqualToRect(_glass.frame, self.bounds)) {
+  // The system animates the glass beyond its resting frame while pressed.
+  // Resize only when the model changes, never in response to that animation.
+  if (firstUpdate || !CGSizeEqualToSize(_glass.bounds.size, self.bounds.size)) {
+#if TARGET_OS_IPHONE
+    _glass.bounds = (CGRect) {.size = self.bounds.size};
+    _glass.center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+#else
     _glass.frame = self.bounds;
+#endif
   }
 
+  BOOL interactive = DESafeNumber(layer.props[@"interactive"]).boolValue;
+#if !TARGET_OS_IPHONE
+  if (@available(macOS 27.0, *)) {
+    if (firstUpdate || _interactive != interactive) {
+      _glass.effectIsInteractive = interactive;
+    }
+  } else {
+    interactive = NO;
+  }
+#endif
+  // The native view draws its own rounded silhouette, including the expanded
+  // press state. Leave masks on the user's enclosing groups intact.
+  if (interactive) {
+    layer.masksToBounds = NO;
+#if TARGET_OS_IPHONE
+    if (layer.mask && layer.mask == layer.dr_cornerRadiusMaskLayer) {
+      layer.mask = nil;
+    }
+#endif
+  }
   const auto tint = layer.tintColor;
-  if (firstUpdate || _clear != clear || _tint != tint) {
+  if (firstUpdate || _clear != clear || _tint != tint || _interactive != interactive) {
+    _interactive = interactive;
     _clear = clear;
     _tint = tint;
     DRColor *const color =
@@ -83,7 +112,9 @@ NS_ASSUME_NONNULL_BEGIN
 #if TARGET_OS_IPHONE
     UIGlassEffect *const effect =
       [UIGlassEffect effectWithStyle:clear ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
+    effect.interactive = interactive;
     effect.tintColor = color;
+    _glass.userInteractionEnabled = interactive;
     _glass.effect = effect;
 #else
     _glass.style = clear ? NSGlassEffectViewStyleClear : NSGlassEffectViewStyleRegular;
