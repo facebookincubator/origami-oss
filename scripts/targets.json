@@ -10100,6 +10100,7 @@
     "Apps/Diamond/Editor/EditorLibTests/DEUpgradeSizeToDimensionTests.mm",
     "Apps/Diamond/Editor/EditorLibTests/DEValueFormatterTests.mm",
     "Apps/Diamond/Editor/EditorLibTests/DRCompositedLayerImageTests.mm",
+    "Apps/Diamond/Editor/EditorLibTests/DRGlassViewContainerTests.mm",
     "Apps/Diamond/Editor/EditorLibTests/DRImageAnimatedGIFTests.mm",
     "Apps/Diamond/Editor/EditorLibTests/Engine/CopyPortValueUtilsTests.mm",
     "Apps/Diamond/Editor/EditorLibTests/Engine/EvalContainerOutputCombinerTests.mm",

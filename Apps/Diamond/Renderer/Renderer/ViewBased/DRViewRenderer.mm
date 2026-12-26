@@ -702,6 +702,10 @@ static bool collectNativeViewLayerPaths(const diamond::engine::RenderLayerHierar
   const auto &renderLayer = renderState.getLayerMustCheckIfValid(hierarchy.layerPath);
   bool containsNativeViewInSublayers =
     renderLayer.isValid() && renderLayer.type == diamond::engine::RenderLayerType::MAP_VIEW;
+  if (@available(iOS 26.0, macOS 26.0, *)) {
+    containsNativeViewInSublayers |=
+      renderLayer.isValid() && renderLayer.type == diamond::engine::RenderLayerType::PRIVATE_REFLECTIVE_LAYER;
+  }
 
   for (const auto &sublayer : hierarchy.sublayers) {
     containsNativeViewInSublayers =
@@ -1066,11 +1070,13 @@ static void configureCacheableProperties(CALayer<DRCALayerStorageProtocol> *laye
       if (reflectiveLayer) {
         reflectiveLayer.tintColor = renderLayer.backgroundColor.getFirstColor();
         JSONObj *const props = DESafeDictionary(diamond::engine::objectFromUnstructured(renderLayer.reflectiveProps));
-        if (props) {
-          reflectiveLayer.props = props;
-        }
+        reflectiveLayer.props = props ?: @ {};
       }
-      layerShouldRasterize = NO;
+      if (@available(iOS 26.0, macOS 26.0, *)) {
+        layerShouldRasterize = NO;
+      } else {
+        [reflectiveLayer applyFallbackFill];
+      }
       break;
     }
 
@@ -2292,6 +2298,9 @@ static CALayer *_Nullable _cloneSourceLayerForRenderLayer(const diamond::engine:
                                                                    needsContinuityLayer:needsContinuityLayer
                                                                            wrapperLayer:wrapperLayer];
   [host applyModelSublayers:sublayers];
+#if !TARGET_OS_IPHONE
+  [parentView preserveSublayerOrder];
+#endif
 }
 
 - (nullable CALayer<DRCALayerStorageProtocol> *)_findLayerWithReuseKey:(const DRCALayerReuseKey &)reuseKey
@@ -2307,7 +2316,13 @@ static CALayer *_Nullable _cloneSourceLayerForRenderLayer(const diamond::engine:
   if (needsNativeViewContainer) {
     DRNativeViewContainer *container = folly::get_default(_nativeViewContainers, reuseKey.layerPath, nil);
     if (!container) {
-      container = [[DRNativeViewContainer alloc] initWithFrame:CGRectZero];
+      Class containerClass = DRNativeViewContainer.class;
+      if (@available(iOS 26.0, macOS 26.0, *)) {
+        if (layerType == RenderLayerType::PRIVATE_REFLECTIVE_LAYER) {
+          containerClass = DRGlassViewContainer.class;
+        }
+      }
+      container = [[containerClass alloc] initWithFrame:CGRectZero];
       container.renderLayer.dr_reuseKey = reuseKey;
       container.renderLayer.dr_propertyState = [DRCALayerPropertyState new];
       _nativeViewContainers[reuseKey.layerPath] = container;
@@ -2855,6 +2870,13 @@ static CALayer *_Nullable _cloneSourceLayerForRenderLayer(const diamond::engine:
                                self.needsRendererReset,
                                self.frameNumber,
                                self);
+
+  if (@available(iOS 26.0, macOS 26.0, *)) {
+    if (renderLayer.type == RenderLayerType::PRIVATE_REFLECTIVE_LAYER) {
+      DRNativeViewContainer *const container = folly::get_default(_nativeViewContainers, renderLayer.layerPath, nil);
+      [DESafeCastToClass(container, DRGlassViewContainer) updateGlassWithCornerRadius:renderLayer.cornerRadius];
+    }
+  }
 
   if (isMapViewLayer) {
     DRMapView *const mapView = folly::get_default(_mapViews, renderLayer.layerPath, nil);
