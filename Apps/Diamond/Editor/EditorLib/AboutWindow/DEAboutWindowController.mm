@@ -18,6 +18,8 @@
 
 #import "DEAboutWindowViewController.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEAboutWindowController ()
 
 @end
@@ -44,3 +46,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

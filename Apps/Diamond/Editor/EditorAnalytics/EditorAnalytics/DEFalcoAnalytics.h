@@ -574,7 +574,7 @@ static NSString *const kDELayerSearchUpdatedInspectorPorts = @"Updated Inspector
 - (void)logPasteFromFigmaPreparedWithDuration:(nullable NSNumber *)duration
                                numberOfLayers:(nullable NSNumber *)layerCount
                                numberOfImages:(nullable NSNumber *)imageCount
-                                         tool:(NSString *)tool;
+                                         tool:(nullable NSString *)tool;
 
 #pragma mark - AI JS Code Generation Events
 

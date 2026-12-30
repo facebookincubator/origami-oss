@@ -114,8 +114,8 @@ using namespace diamond;
     [self.delegate mirroringListenerDidStopMirroring:self];
   }
   _player = player;
-  if (player != nil) {
-    [self.delegate mirroringListener:self didStartMirroringWithViewController:player];
+  if (DVRendererViewController *activePlayer = player) {
+    [self.delegate mirroringListener:self didStartMirroringWithViewController:activePlayer];
   }
 }
 
@@ -129,10 +129,11 @@ using namespace diamond;
                                           diamond::dispatch::IQueue::Type::Serial,
                                           {.qos = diamond::dispatch::IQueue::QoS::UserInteraction, .marked = true});
   _remoteChannel = std::make_shared<RemoteRendererClientChannel>(channel, callbackQueue);
-  _remoteBridge = [[DRRendererEngineBridge alloc] initWithChannel:_remoteChannel
-                                                      engineQueue:std::move(engineQueue)
-                                              engineCallbackQueue:std::move(callbackQueue)];
-  [self _setPlayer:[[DVRendererViewController alloc] initWithRemoteEngineBridge:_remoteBridge]];
+  DRRendererEngineBridge *const bridge = [[DRRendererEngineBridge alloc] initWithChannel:_remoteChannel
+                                                                             engineQueue:std::move(engineQueue)
+                                                                     engineCallbackQueue:std::move(callbackQueue)];
+  _remoteBridge = bridge;
+  [self _setPlayer:[[DVRendererViewController alloc] initWithRemoteEngineBridge:bridge]];
 }
 
 - (void)_resignViewer
@@ -158,8 +159,10 @@ using namespace diamond;
                 channel:(id<FBAHChannel>)channel
   didRecieveFrameOfType:(uint32_t)type
                     tag:(uint32_t)tag
-                payload:(PTData *)payload
+                payload:(nullable PTData *)payload
 {
+  // The control frames are allowed to be empty; the wire decoders below need a buffer.
+  PTData *const frameData = payload;
   switch (type) {
     case FBAHFrameTypeInfoRequestMessage:
       [self _replyWithDeviceInfoOnChannel:channel tag:tag];
@@ -168,28 +171,34 @@ using namespace diamond;
       [self _becomeViewerWithChannel:channel];
       break;
     case FBAHFrameTypePrototypeInformationDidChange:
-      [_player updateMirroredDeviceInfo:diamond::engine::GetDeviceInfo(payload.data)];
+      if (frameData != nil) {
+        [_player updateMirroredDeviceInfo:diamond::engine::GetDeviceInfo(frameData.data)];
+      }
       break;
     case FBAHFrameTypeResignViewer:
       [self _resignViewer];
       break;
     case FBAHFrameTypeReceiveCompositionData:
-      if (_receiver == nil) {
-        _receiver = [[DVCompositionReceiver alloc] initWithManifest:payload directory:_directory];
+      if (_receiver == nil && frameData != nil) {
+        _receiver = [[DVCompositionReceiver alloc] initWithManifest:frameData directory:_directory];
         _receiver.delegate = self;
         [_receiver openForWriting];
       }
       break;
     case FBAHFrameTypeReceiveCompositionResource:
-      [_receiver writeResourceChunk:payload];
+      if (frameData != nil) {
+        [_receiver writeResourceChunk:frameData];
+      }
       break;
     case FBAHFrameTypeReceiveFont:
-      [self _receiveFontChunk:payload];
+      if (frameData != nil) {
+        [self _receiveFontChunk:frameData];
+      }
       break;
     default:
       // Everything else is an engine message.
-      if (_remoteChannel) {
-        _remoteChannel->processMessageResponse(channel, type, tag, payload);
+      if (_remoteChannel && frameData != nil) {
+        _remoteChannel->processMessageResponse(channel, type, tag, frameData);
       }
       break;
   }
@@ -235,7 +244,7 @@ using namespace diamond;
                                        callback:nil];
 }
 
-- (void)compositionReceiver:(DVCompositionReceiver *)receiver didFailWithError:(nullable NSError *)error
+- (void)compositionReceiver:(DVCompositionReceiver *)receiver didFailWithError:(NSError *)error
 {
   [self _finishReceiving];
 }

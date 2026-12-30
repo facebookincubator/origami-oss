@@ -131,7 +131,7 @@ static NSDictionary<NSNumber *, DEValue *> *DEParseLayerObjectJSON(NSDictionary<
              completion:(nullable DEDocumentTemplateRecipeApplicationHandler)completion
 {
   DEInsertionModel *im = [document.modelController insertionModelForRootWithCurrentFocus:nil];
-  const auto layerValues = DEParseLayerObjectJSON(_json[@"layers"], im.patch);
+  const auto layerValues = im ? DEParseLayerObjectJSON(_json[@"layers"], im.patch) : nil;
 
   if (layerValues.count) {
     im = [im addValues:layerValues];

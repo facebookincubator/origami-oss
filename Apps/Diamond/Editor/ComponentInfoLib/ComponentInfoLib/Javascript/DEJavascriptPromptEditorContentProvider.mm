@@ -146,7 +146,7 @@ NS_INLINE DEPatchPromptRequestOutcome *OutcomeFromJSResult(DEJavascriptPatchRequ
 
 #pragma mark - Requests
 
-- (DEJavascriptPatchRequestManager *)_requestManager
+- (nullable DEJavascriptPatchRequestManager *)_requestManager
 {
   return _editorInterface.javascriptPatchRequestManager;
 }
@@ -256,8 +256,13 @@ NS_INLINE DEPatchPromptRequestOutcome *OutcomeFromJSResult(DEJavascriptPatchRequ
                                                                   editorInterface:
                                                                     (id<DEEditorControllerInterface>)editorInterface
 {
+  NSString *documentIdentifier = editorInterface.documentIdentifier;
+  if (!documentIdentifier) {
+    return nil;
+  }
+
   return
-    [[DEPatchPromptEditorAnalyticsSession alloc] initWithDocumentIdentifier:editorInterface.documentIdentifier
+    [[DEPatchPromptEditorAnalyticsSession alloc] initWithDocumentIdentifier:documentIdentifier
                                                          previousDocumentId:editorInterface.previousDocumentIdentifier
                                                              pixelcloudCode:editorInterface.pixelcloudShortCode
                                                             patchIdentifier:instance.identifier];

@@ -113,7 +113,7 @@ D_INIT_WITH_NIB_NAME_UNAVAILABLE
 - (void)updateRecordSourceConfig:(const DERecordSourceConfig &)sourceConfig;
 - (void)prepareForRecording:(void (^)(NSError *_Nullable error))completionBlock;
 - (void)beginRecording;
-- (void)endRecordingWithCompletion:(void (^)(NSError *error, NSURL *fileURL))completion;
+- (void)endRecordingWithCompletion:(void (^_Nullable)(NSError *_Nullable error, NSURL *_Nullable fileURL))completion;
 
 #pragma mark - Image Export.
 

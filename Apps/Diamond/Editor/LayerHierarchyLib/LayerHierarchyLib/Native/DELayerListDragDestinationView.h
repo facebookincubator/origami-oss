@@ -29,7 +29,8 @@ D_INIT_AND_NEW_UNAVAILABLE
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithFrame:(CGRect)frame NS_UNAVAILABLE;
 
-- (instancetype)initWithEditor:(id<DEEditorControllerInterface>)editor frame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithEditor:(nullable id<DEEditorControllerInterface>)editor
+                         frame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender
        parentLayerIdentifier:(DEIdentifier)parentLayerIdentifier

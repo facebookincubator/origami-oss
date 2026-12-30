@@ -18,15 +18,17 @@
 
 #import "DEViewerOwner.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 typedef struct {
-  NSString *fileType;
+  NSString *_Nonnull fileType;
 } DERemoteCompositionInfo;
 
 @class DEDeviceInfo;
 @class FBAHDevice;
 @protocol FBAHDiscovery;
-@protocol DEViewerOwner;
 @protocol DERemoteViewersObserver;
+
 @interface DERemoteViewersManager : NSObject
 
 + (instancetype)sharedInstance;
@@ -35,19 +37,26 @@ typedef struct {
 
 @property (nonatomic, readonly, strong) NSArray<id<FBAHDiscovery>> *discoveryServices;
 
-// When you make a device the desired device for a document, it forces any other document using that device to give it up
-- (nullable FBAHDevice *)desiredDeviceForViewerOwner:(id<DEViewerOwner>)owner;
-- (void)setDesiredDevice:(FBAHDevice *)device forViewerOwner:(id<DEViewerOwner>)owner documentID:(NSString *)documentID;
+/// Returns nil if there is no owner or the owner has no desired device.
+- (nullable FBAHDevice *)desiredDeviceForViewerOwner:(nullable id<DEViewerOwner>)owner;
 
+/// Setting a device transfers it from any previous owner. A nil device clears the owner's selection, and a nil
+/// document ID omits the ID from the connection request. A nil owner leaves the selection unchanged.
+- (void)setDesiredDevice:(nullable FBAHDevice *)device
+          forViewerOwner:(nullable id<DEViewerOwner>)owner
+              documentID:(nullable NSString *)documentID;
+
+/// If the send completes, completion receives nil on success or an error on failure.
+/// A nil device is ignored without calling completion.
 - (void)sendCompositionFileWrapper:(NSFileWrapper *)wrapper
                withCompositionInfo:(DERemoteCompositionInfo)compositionInfo
-                          toDevice:(FBAHDevice *)device
-                        completion:(void (^)(NSError *))completion;
+                          toDevice:(nullable FBAHDevice *)device
+                        completion:(void (^_Nullable)(NSError *_Nullable error))completion;
 
 // Sends the given embedded font files to a device that is being mirrored, so the
 // Viewer can register them with CoreText. Live mirroring streams render state
 // rather than the bundle, so embedded fonts must be pushed explicitly.
-- (void)sendFonts:(NSArray<NSURL *> *)fontFileURLs toDevice:(FBAHDevice *)device;
+- (void)sendFonts:(nullable NSArray<NSURL *> *)fontFileURLs toDevice:(nullable FBAHDevice *)device;
 
 - (void)addObserver:(id<DERemoteViewersObserver>)observer;
 - (void)removeObserver:(id<DERemoteViewersObserver>)observer;
@@ -61,7 +70,7 @@ typedef struct {
 @protocol DERemoteViewersObserver <NSObject>
 
 // Devices or their statuses changed
-- (void)remoteViewersManager:(DERemoteViewersManager *)manager remoteDevicesChanged:(NSArray *)allDevices;
+- (void)remoteViewersManager:(DERemoteViewersManager *)manager remoteDevicesChanged:(NSArray<FBAHDevice *> *)allDevices;
 
 - (void)remoteViewersManagerOwnersChanged:(DERemoteViewersManager *)manager;
 
@@ -72,3 +81,5 @@ typedef struct {
 - (void)remoteViewersManagerDiscoveryServicesChanged:(DERemoteViewersManager *)manager;
 
 @end
+
+NS_ASSUME_NONNULL_END

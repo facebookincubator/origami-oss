@@ -98,11 +98,14 @@ NS_ASSUME_NONNULL_BEGIN
 {
   DEModelController *const modelController = document.modelController;
   NSString *const prototype = DESafeString(arguments[@"component"]);
-  DEPatchContainer *container = modelController.composition.root;
+  DEComposition *const composition = modelController.composition;
+  if (!composition) {
+    return [DEMCPToolResult errorWithMessage:@"Document has not loaded a composition."];
+  }
+  DEPatchContainer *container = composition.root;
   DEMCPDocumentComponent *documentComponent = nil;
   if (prototype && ![prototype isEqualToString:@"root"]) {
-    documentComponent = [DEMCPDocumentComponent componentWithPrototype:prototype
-                                                           composition:modelController.composition];
+    documentComponent = [DEMCPDocumentComponent componentWithPrototype:prototype composition:composition];
     if (!documentComponent) {
       return [DEMCPToolResult
         errorWithMessage:[NSString stringWithFormat:@"Unknown component: %@. Call list_components for the components.",

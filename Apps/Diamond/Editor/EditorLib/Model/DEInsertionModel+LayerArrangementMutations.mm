@@ -48,7 +48,10 @@
   return [[self insertionModelWithPatch:updateRoot] insertionModelWithFocus:[DEEditorFocus layerPatches:patchIDs]];
 }
 
-DELayer *findLayerOffsetFromLayer(DELayerHierarchy *lh, DEIdentifier layerId, NSInteger offset, DELayer **outLayer)
+DELayer *_Nullable findLayerOffsetFromLayer(DELayerHierarchy *_Nullable lh,
+                                            DEIdentifier layerId,
+                                            NSInteger offset,
+                                            DELayer *_Nullable __autoreleasing *_Nullable outLayer)
 {
   // Find the layer right above this one in the hierarchy, if there is one
   DELayer *parent = [lh findParentOfLayerWithIdentifier:layerId];
@@ -70,7 +73,7 @@ DELayer *findLayerOffsetFromLayer(DELayerHierarchy *lh, DEIdentifier layerId, NS
   }
 }
 
-- (DEInsertionModel *)createLayerMaskWithLayerId:(DEIdentifier)maskLayerID
+- (nullable DEInsertionModel *)createLayerMaskWithLayerId:(DEIdentifier)maskLayerID
 {
   DEPatchContainer *currentContainer = self.patch;
 
@@ -90,15 +93,15 @@ DELayer *findLayerOffsetFromLayer(DELayerHierarchy *lh, DEIdentifier layerId, NS
   return [self _maskLayerID:maskLayerID withMaskedLayerIDs:maskedLayerIds maskLayerModel:maskLayerModel];
 }
 
-- (DEInsertionModel *)maskLayerID:(DEIdentifier)maskLayerID withMaskedLayerIDs:(NSArray *)maskedLayerIds
+- (nullable DEInsertionModel *)maskLayerID:(DEIdentifier)maskLayerID withMaskedLayerIDs:(NSArray *)maskedLayerIds
 {
   DELayer *maskLayerModel = [self.patch.layerHierarchy find:maskLayerID];
   return [self _maskLayerID:maskLayerID withMaskedLayerIDs:maskedLayerIds maskLayerModel:maskLayerModel];
 }
 
-- (DEInsertionModel *)_maskLayerID:(DEIdentifier)maskLayerID
-                withMaskedLayerIDs:(NSArray *)maskedLayerIds
-                    maskLayerModel:(DELayer *)maskLayerModel
+- (nullable DEInsertionModel *)_maskLayerID:(DEIdentifier)maskLayerID
+                         withMaskedLayerIDs:(NSArray *)maskedLayerIds
+                             maskLayerModel:(DELayer *)maskLayerModel
 {
   DEPatchContainer *currentContainer = self.patch;
 
@@ -132,7 +135,7 @@ DELayer *findLayerOffsetFromLayer(DELayerHierarchy *lh, DEIdentifier layerId, NS
   return [self insertionModelWithPatch:newCurrent];
 }
 
-- (DEInsertionModel *)unsetAsMaskWithLayerId:(DEIdentifier)maskLayerID
+- (nullable DEInsertionModel *)unsetAsMaskWithLayerId:(DEIdentifier)maskLayerID
 {
   DEPatchContainer *currentContainer = self.patch;
 
@@ -145,7 +148,7 @@ DELayer *findLayerOffsetFromLayer(DELayerHierarchy *lh, DEIdentifier layerId, NS
   return [self insertionModelWithPatch:newCurrent];
 }
 
-- (DEInsertionModel *)addToAdjacentMaskWithLayerId:(DEIdentifier)newlyMaskedLayerId
+- (nullable DEInsertionModel *)addToAdjacentMaskWithLayerId:(DEIdentifier)newlyMaskedLayerId
 {
   DEPatchContainer *currentContainer = self.patch;
 
@@ -176,7 +179,7 @@ DELayer *findLayerOffsetFromLayer(DELayerHierarchy *lh, DEIdentifier layerId, NS
   return [self insertionModelWithPatch:newCurrent];
 }
 
-- (DEInsertionModel *)removeFromMaskedLayers:(DEIdentifier)currentlyMaskedLayer
+- (nullable DEInsertionModel *)removeFromMaskedLayers:(DEIdentifier)currentlyMaskedLayer
 {
   // Find our mask
   DEPatchContainer *currentContainer = self.patch;

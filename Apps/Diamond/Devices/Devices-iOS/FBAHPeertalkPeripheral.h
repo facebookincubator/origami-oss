@@ -26,6 +26,8 @@
  TODO: protocolize this too
  */
 
+NS_ASSUME_NONNULL_BEGIN
+
 @protocol FBAHPeertalkPeripheralDelegate;
 
 @interface FBAHPeertalkPeripheral : NSObject
@@ -37,9 +39,10 @@ D_INIT_AND_NEW_UNAVAILABLE
 - (void)startListening;
 - (void)stopListening;
 
-@property (nonatomic, readonly, strong) id<FBAHChannel> connectedChannel;
+/// The active Studio connection, if any.
+@property (nonatomic, readonly, strong, nullable) id<FBAHChannel> connectedChannel;
 
-@property (atomic, weak) id<FBAHPeertalkPeripheralDelegate> delegate;
+@property (atomic, weak, nullable) id<FBAHPeertalkPeripheralDelegate> delegate;
 
 @end
 
@@ -47,10 +50,13 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 - (void)peripheral:(FBAHPeertalkPeripheral *)peripheral didConnect:(id<FBAHChannel>)channel;
 - (void)peripheral:(FBAHPeertalkPeripheral *)peripheral didDisconnect:(id<FBAHChannel>)channel;
+/// Empty Peertalk frames have no payload.
 - (void)peripheral:(FBAHPeertalkPeripheral *)peripheral
                 channel:(id<FBAHChannel>)channel
   didRecieveFrameOfType:(uint32_t)type
                     tag:(uint32_t)tag
-                payload:(PTData *)payload;
+                payload:(nullable PTData *)payload;
 
 @end
+
+NS_ASSUME_NONNULL_END

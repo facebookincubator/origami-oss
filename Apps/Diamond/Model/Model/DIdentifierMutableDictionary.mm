@@ -252,7 +252,7 @@ static inline void copyIfNotUnique(std::shared_ptr<StorageType> &storage, BOOL &
   return self;
 }
 
-+ (instancetype)identifierDictionaryFromNSDictionary:(NSDictionary<NSNumber *, id> *)nsDictionary
++ (instancetype)identifierDictionaryFromNSDictionary:(nullable NSDictionary<NSNumber *, id> *)nsDictionary
 {
   DIdentifierMutableDictionary *identifierDict = [DIdentifierMutableDictionary new];
   [identifierDict addEntriesFromNSDictionary:nsDictionary];

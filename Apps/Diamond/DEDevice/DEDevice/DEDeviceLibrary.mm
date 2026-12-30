@@ -90,7 +90,6 @@ NS_ASSUME_NONNULL_BEGIN
 
   _devices = [builtinDevices arrayByAddingObjectsFromArray:userDevices];
 
-
   // Sort globally so library order matches picker order, and user devices mix by platform
   _devices = [_devices sortedArrayUsingSelector:@selector(compare:)];
 
@@ -113,7 +112,7 @@ NS_ASSUME_NONNULL_BEGIN
   }];
 }
 
-- (DEDeviceInfo *)defaultDevice
+- (nullable DEDeviceInfo *)defaultDevice
 {
   DEDeviceInfo *found = [self deviceWithKey:DEDefaultDeviceKey];
   if (found) {

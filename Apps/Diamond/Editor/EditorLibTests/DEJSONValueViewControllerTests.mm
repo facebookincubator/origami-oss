@@ -19,6 +19,7 @@
 #import <EditorLib/DEJSONValueViewController.h>
 #import <EditorLib/DEPortValueComponentStylingAttributes.h>
 #import <EditorLib/DEPortValueViewController+Internal.h>
+#import <EditorUtils/DEComponentIndexPath.h>
 #import <EngineTypeAdapter/unstructuredToObjc.h>
 #import <Model/DEPortEditorData.h>
 #import <Model/DEPortModel.h>
@@ -58,6 +59,10 @@
   DEValue *overrideValue = [DEValue valueWithUnstructured:unstructuredValue];
   DEPortValueComponentStylingAttributes style = getStyling({.location = DEPortValueLocationSubport});
 
+  auto *const path = [DEComponentIndexPath responder:DEEditorResponderPatchEditor
+                                               patch:42
+                                                port:port.identifier
+                                             isInput:YES];
   DEJSONValueViewController *vc = [[DEJSONValueViewController alloc] initWithPort:port
                                                                        identifier:1001
                                                                           isInput:YES
@@ -70,7 +75,7 @@
                                                                    editingSubport:0
                                                                currentContainerID:DEIdentifierInvalid
                                                                   modelController:nil
-                                                                             path:nil
+                                                                             path:path
                                                                   resourceManager:nil
                                                                    valueFormatter:nil
                                                               overrideHiddenValue:NO

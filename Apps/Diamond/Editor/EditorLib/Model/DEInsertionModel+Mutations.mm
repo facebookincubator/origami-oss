@@ -105,9 +105,9 @@ static CGPoint bindingLocationForInsertion(CGPoint insertionPoint)
   return {insertionPoint.x + 32, insertionPoint.y};
 }
 
-static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
-                                            NSDictionary<NSNumber *, DEValue *> *portValues,
-                                            DEResourceManager *resourceManager)
+static NSString *_Nullable DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
+                                                      NSDictionary<NSNumber *, DEValue *> *_Nullable portValues,
+                                                      DEResourceManager *_Nullable resourceManager)
 {
   if (!patchInstance.isJavaScript || resourceManager == nil) {
     return nil;
@@ -155,16 +155,16 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 @implementation DEInsertionModel (Mutations)
 
-- (DEInsertionModel *)publishPort:(DEIdentifier)publishPortId
-                          onPatch:(DEIdentifier)publishPortOwner
-                 atInsertionPoint:(CGPoint)insertionPoint
-                      changeTagTo:(DEIdentifier)publishedPortOverrideTag
-             changeDefaultValueTo:(nullable DEValue *)defaultValue
-                       nameLookup:(DEPatchPrototypeNameLookup *)lookup
-                    bindingsState:(DEPortBindingsState *)bindingsState
-                     patchLibrary:(DEPatchLibrary *)patchLibrary
+- (nullable DEInsertionModel *)publishPort:(DEIdentifier)publishPortId
+                                   onPatch:(DEIdentifier)publishPortOwner
+                          atInsertionPoint:(CGPoint)insertionPoint
+                               changeTagTo:(DEIdentifier)publishedPortOverrideTag
+                      changeDefaultValueTo:(nullable DEValue *)defaultValue
+                                nameLookup:(DEPatchPrototypeNameLookup *)lookup
+                             bindingsState:(DEPortBindingsState *)bindingsState
+                              patchLibrary:(DEPatchLibrary *)patchLibrary
 {
-  __block DEInsertionModel *resultModel;
+  __block DEInsertionModel *_Nullable resultModel = nil;
   [self.patch findPortIdentifier:publishPortId
                        withBlock:^(DEPortModel *foundPort, DEPatchInstance *foundPatch, BOOL isInput, NSUInteger idx) {
                          if (!foundPort) {
@@ -228,7 +228,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 - (DEInsertionModel *)addOutputBindingForLayerPort:(DEPortModel *)layerPort
                                       onLayerPatch:(DEPatchInstance *)layerPatch
                                   atInsertionPoint:(CGPoint)insertionPoint
-                                         withFocus:(DEEditorFocus *)focus
+                                         withFocus:(nullable DEEditorFocus *)focus
 {
   DEIdentifier outputConnectionPatchId = DEIdentifierInvalid;
   DEIdentifier outputConnectionPortId = DEIdentifierInvalid;
@@ -305,7 +305,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
                     atInsertionPoint:(CGPoint)insertionPoint
              outputConnectionPatchId:(DEIdentifier)outputConnectionPatchId
               outputConnectionPortId:(DEIdentifier)outputConnectionPortId
-                          mainLookup:(id<DEMainLookup>)mainLookup
+                          mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self _addInteractionPatchForLayer:layerPatch
                                patchLibrary:patchLibrary
@@ -394,13 +394,13 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return result;
 }
 
-- (DEInsertionModel *)addValues:(NSDictionary *)additionalValues
+- (DEInsertionModel *)addValues:(nullable NSDictionary *)additionalValues
 {
   NSDictionary *newValues = [(self.values ?: @{}) dictionaryByAddingDictionary:(additionalValues ?: @{})];
   return [self insertionModelWithValues:newValues];
 }
 
-- (DEInsertionModel *)addPortValuesToRemove:(NSSet<NSNumber *> *)additionalPortValuesToRemove
+- (DEInsertionModel *)addPortValuesToRemove:(nullable NSSet<NSNumber *> *)additionalPortValuesToRemove
 {
   NSMutableArray<NSNumber *> *newPortValuesToRemove = [self.portValuesToRemove ?: @[] mutableCopy];
   for (NSNumber *portValueToRemove in additionalPortValuesToRemove) {
@@ -439,7 +439,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return [self insertionModelWithPatch:currentContainer];
 }
 
-- (void)_moveValues:(NSDictionary<NSNumber *, DEValue *> *)portValues
+- (void)_moveValues:(nullable NSDictionary<NSNumber *, DEValue *> *)portValues
             fromPatch:(DEPatchInstance *)oldPatch
            toNewPatch:(DEPatchInstance *)newPatch
   outValuesToPreserve:(NSMutableDictionary<NSNumber *, DEValue *> **)outValuesToPreserve
@@ -468,7 +468,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   *outValuesToPreserve = [valuesToPreserve copy];
 }
 
-- (void)_preserveValues:(NSDictionary<NSNumber *, DEValue *> *)portValues
+- (void)_preserveValues:(nullable NSDictionary<NSNumber *, DEValue *> *)portValues
               fromPorts:(NSDictionary<NSNumber *, NSArray<DEPortModel *> *> *)oldPortsByTag
                 toPorts:(NSDictionary<NSNumber *, NSArray<DEPortModel *> *> *)newPortsByTag
          connectedPorts:(nullable NSSet<NSNumber *> *)connectedPorts
@@ -501,7 +501,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   }
 }
 
-- (BOOL)changingScopeDisconnectsReceiversOfPatch:(DEIdentifier)patch composition:(DEComposition *)composition
+- (BOOL)changingScopeDisconnectsReceiversOfPatch:(DEIdentifier)patch composition:(nullable DEComposition *)composition
 {
   DEPatchContainer *const currentContainer = self.patch;
   DEPatchInstance *const patchInstance = [currentContainer findPatchWithIdentifier:patch];
@@ -525,7 +525,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 - (DEInsertionModel *)changeVariableScope:(DEPatchEditorDataVariableScope)variableScope
                                  forPatch:(DEIdentifier)patch
-                              composition:(DEComposition *)composition
+                              composition:(nullable DEComposition *)composition
 {
   DEPatchContainer *currentContainer = self.patch;
   DEPatchInstance *patchInstance = [currentContainer findPatchWithIdentifier:patch];
@@ -588,7 +588,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 - (DEInsertionModel *)changeTypeInfo:(DETypeInfo *)typeInfo
                             forPatch:(DEIdentifier)patch
                         patchLibrary:(DEPatchLibrary *)patchLibrary
-                          portValues:(NSDictionary<NSNumber *, DEValue *> *)portValues
+                          portValues:(nullable NSDictionary<NSNumber *, DEValue *> *)portValues
 {
   return [self changeTypeInfo:typeInfo
                      forPatch:patch
@@ -600,8 +600,8 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 - (DEInsertionModel *)changeTypeInfo:(DETypeInfo *)typeInfo
                             forPatch:(DEIdentifier)patch
                         patchLibrary:(DEPatchLibrary *)patchLibrary
-                          portValues:(NSDictionary<NSNumber *, DEValue *> *)portValues
-                     resourceManager:(DEResourceManager *)resourceManager
+                          portValues:(nullable NSDictionary<NSNumber *, DEValue *> *)portValues
+                     resourceManager:(nullable DEResourceManager *)resourceManager
 {
   DEPatchContainer *currentContainer = self.patch;
   DEPatchInstance *patchInstance = [currentContainer findPatchWithIdentifier:patch];
@@ -652,7 +652,9 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
         DEPatchInstance *newReceiver = [oldReceiver modelByChangingVariantType:typeInfo.type
                                                                        subtype:typeInfo.subtype
                                                              usingPatchLibrary:patchLibrary];
-        currentContainer = [currentContainer modelByReplacingPatch:oldReceiver withPatch:newReceiver];
+        if (newReceiver) {
+          currentContainer = [currentContainer modelByReplacingPatch:oldReceiver withPatch:newReceiver];
+        }
       }
     }
 
@@ -671,9 +673,9 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 - (DEInsertionModel *)changeMain:(DEPatchLibraryMain *)main
                       forPatches:(NSArray<NSNumber *> *)patches
                       nameLookup:(DEPatchPrototypeNameLookup *)lookup
-                      portValues:(NSDictionary<NSNumber *, DEValue *> *)portValues
-                 replacedPatches:(NSArray<DEPatchInstance *> **)replacedPatches
-            outNewPatchInstances:(NSArray<DEPatchInstance *> **)outNewPatchInstances
+                      portValues:(nullable NSDictionary<NSNumber *, DEValue *> *)portValues
+                 replacedPatches:(NSArray<DEPatchInstance *> *_Nullable __autoreleasing *_Nullable)replacedPatches
+            outNewPatchInstances:(NSArray<DEPatchInstance *> *_Nullable __autoreleasing *_Nullable)outNewPatchInstances
              brokeAnyConnections:(nullable BOOL *)brokeAnyConnections
 {
   DEPatchContainer *currentContainer = self.patch;
@@ -758,7 +760,8 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 - (DEInsertionModel *)relinkComponentInstance:(DEIdentifier)componentInstanceId
                               modelController:(DEModelController *)modelController
-                              relinkedPatches:(NSArray<DEPatchInstance *> **)outRelinkedPatches
+                              relinkedPatches:
+                                (NSArray<DEPatchInstance *> *_Nullable __autoreleasing *_Nullable)outRelinkedPatches
 {
   NSMutableArray<DEPatchInstance *> *relinkedPatches = [NSMutableArray array];
   DEInsertionModel *im = self;
@@ -832,7 +835,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 }
 
 - (DEInsertionModel *)insertInstanceFromLibrary:(DELibraryInstance)libraryInstance
-                                     mainLookup:(id<DEMainLookup>)mainLookup
+                                     mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self insertInstanceFromLibrary:libraryInstance
                                    focus:self.focus
@@ -841,8 +844,8 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 }
 
 - (DEInsertionModel *)insertInstanceFromLibrary:(DELibraryInstance)libraryInstance
-                                          focus:(DEEditorFocus *)focus
-                                     mainLookup:(id<DEMainLookup>)mainLookup
+                                          focus:(nullable DEEditorFocus *)focus
+                                     mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self insertInstanceFromLibrary:libraryInstance
                                    focus:focus
@@ -851,14 +854,14 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 }
 
 - (DEInsertionModel *)insertLayerInstanceFromLibrary:(DELibraryInstance)libraryInstance
-                                          mainLookup:(id<DEMainLookup>)mainLookup
+                                          mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self insertLayerInstanceFromLibrary:libraryInstance asChildOf:nil mainLookup:mainLookup];
 }
 
 - (DEInsertionModel *)insertLayerInstanceFromLibrary:(DELibraryInstance)libraryInstance
                                            asChildOf:(nullable DELayer *)parent
-                                          mainLookup:(id<DEMainLookup>)mainLookup
+                                          mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self insertPatchFromLibrary:libraryInstance
                                  patchLibrary:nil
@@ -876,7 +879,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 - (DEInsertionModel *)insertLayerInstanceFromLibrary:(DELibraryInstance)libraryInstance
                                            asChildOf:(nonnull DELayer *)parent
                                              atIndex:(NSUInteger)index
-                                          mainLookup:(id<DEMainLookup>)mainLookup
+                                          mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self insertLayerInstanceFromLibrary:libraryInstance
                                     asChildOf:parent
@@ -889,7 +892,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
                                            asChildOf:(nonnull DELayer *)parent
                                              atIndex:(NSUInteger)index
                                       mutationSource:(DEMutationSource)mutationSource
-                                          mainLookup:(id<DEMainLookup>)mainLookup
+                                          mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   DEInsertionModel *result = [self insertPatchFromLibrary:libraryInstance
                                              patchLibrary:nil
@@ -914,9 +917,9 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 }
 
 - (DEInsertionModel *)insertInstanceFromLibrary:(DELibraryInstance)libraryInstance
-                                          focus:(DEEditorFocus *)focus
+                                          focus:(nullable DEEditorFocus *)focus
                                  mutationSource:(DEMutationSource)mutationSource
-                                     mainLookup:(id<DEMainLookup>)mainLookup
+                                     mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self insertPatchFromLibrary:libraryInstance
                                  patchLibrary:nil
@@ -932,16 +935,16 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 }
 
 - (DEInsertionModel *)insertPatchFromLibrary:(DELibraryInstance)libraryInstance
-                                patchLibrary:(DEPatchLibrary *)patchLibrary
+                                patchLibrary:(nullable DEPatchLibrary *)patchLibrary
                      connectedToExistingPort:(nullable DEPortModel *)portModel
                   connectedToInsertedPortTag:(nullable NSNumber *)insertedPortTag
    preventInsertionBetweenExistingConnection:(BOOL)preventInsertionBetweenExistingConnection
-                        baseStaticPortValues:(NSDictionary<NSNumber *, DEValue *> *)baseStaticPortValues
-                      wirelessBroadcastState:(DEWirelessBroadcastState *)wirelessState
-                             parentHierarchy:(DELayer *)parentHierarchy
-                                       focus:(DEEditorFocus *)focus
+                        baseStaticPortValues:(nullable NSDictionary<NSNumber *, DEValue *> *)baseStaticPortValues
+                      wirelessBroadcastState:(nullable DEWirelessBroadcastState *)wirelessState
+                             parentHierarchy:(nullable DELayer *)parentHierarchy
+                                       focus:(nullable DEEditorFocus *)focus
                               mutationSource:(const DEMutationSource)mutationSource
-                                  mainLookup:(id<DEMainLookup>)mainLookup
+                                  mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   if (nil == libraryInstance.instance) {
     DEReportMustFix(@"Cannot insert patch from libraryInstance as it is nil.");
@@ -969,7 +972,8 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
     // We do this first as this will change the identifier of our libraryPatch when we change the types
     //
     DEWirelessReceiverOrigin *broadcaster;
-    if (wirelessState && [libraryInstance.instance.prototype isEqualToString:DEPatchPrototypeWirelessReceiver]) {
+    if (wirelessState && patchLibrary &&
+        [libraryInstance.instance.prototype isEqualToString:DEPatchPrototypeWirelessReceiver]) {
       broadcaster = [wirelessState broadcasterForNewReceiver];
       if (broadcaster) {
         __block DEIdentifier broadcasterIdentifier = 0;
@@ -987,10 +991,14 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
         // find the DEPatchInstance for the broadcaster using the identifier
         if (DEPatchInstance *wirelessBroadcaster = [self.patch findPatchWithIdentifier:broadcasterIdentifier]) {
-          libraryInstance.instance =
+          DEPatchInstance *receiver =
             [libraryInstance.instance modelByChangingVariantType:wirelessBroadcaster.typeVariant
                                                          subtype:wirelessBroadcaster.subtypeVariant
                                                usingPatchLibrary:patchLibrary];
+          if (!receiver) {
+            return self;
+          }
+          libraryInstance.instance = receiver;
 
           // Connect wireless receivers to the most recently added wireless broadcaster and set type to be consistent.
           DEPortModel *broadcasterPort = [DEWirelessBroadcastState broadcasterPort:wirelessBroadcaster];
@@ -1173,7 +1181,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return model;
 }
 
-- (DEInsertionModel *)insertionModelByAddingMainForLibraryMain:(id<DEPatchMain>)main
+- (DEInsertionModel *)insertionModelByAddingMainForLibraryMain:(nullable id<DEPatchMain>)main
 {
   DEInsertionModel *result = self;
   if (auto *const externalComponentMain = DESafeCastToClass(main, DEExternalComponent)) {
@@ -1214,15 +1222,15 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return [self insertionModelWithChangedExternalComponents:mergedComponents];
 }
 
-- (DEInsertionModel *)addScrollPatchForLayer:(DEPatchInstance *)layerPatch
-                                patchLibrary:(DEPatchLibrary *)patchLibrary
-                             layerPortValues:(NSDictionary *)layerPortValues
-                               bindingsState:(DEPortBindingsState *)bindingsState
-                            atInsertionPoint:(CGPoint)insertionPoint
-                              componentIndex:(NSUInteger)componentIndex
-                                 canvasState:(DECanvasStateModel *)canvasState
-                           connectionManager:(DEEditorConnectionManager *)connectionManager
-                                  mainLookup:(id<DEMainLookup>)mainLookup
+- (nullable DEInsertionModel *)addScrollPatchForLayer:(DEPatchInstance *)layerPatch
+                                         patchLibrary:(DEPatchLibrary *)patchLibrary
+                                      layerPortValues:(nullable NSDictionary *)layerPortValues
+                                        bindingsState:(DEPortBindingsState *)bindingsState
+                                     atInsertionPoint:(CGPoint)insertionPoint
+                                       componentIndex:(NSUInteger)componentIndex
+                                          canvasState:(nullable DECanvasStateModel *)canvasState
+                                    connectionManager:(DEEditorConnectionManager *)connectionManager
+                                           mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   DELibraryInstance scrollPatch = [patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypeNewScroll];
   DEReportMustFixIfNil(scrollPatch.instance, @"Scroll patch missing from library");
@@ -1290,15 +1298,15 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return result;
 }
 
-- (DEInsertionModel *)addPopSwitchPatchForLayer:(DEPatchInstance *)layerPatch
-                                   patchLibrary:(DEPatchLibrary *)patchLibrary
-                                layerPortValues:(NSDictionary *)layerPortValues
-                                  bindingsState:(DEPortBindingsState *)bindingsState
-                               atInsertionPoint:(CGPoint)insertionPoint
-                                 componentIndex:(NSUInteger)componentIndex
-                                    canvasState:(DECanvasStateModel *)canvasState
-                              connectionManager:(DEEditorConnectionManager *)connectionManager
-                                     mainLookup:(id<DEMainLookup>)mainLookup
+- (nullable DEInsertionModel *)addPopSwitchPatchForLayer:(DEPatchInstance *)layerPatch
+                                            patchLibrary:(DEPatchLibrary *)patchLibrary
+                                         layerPortValues:(nullable NSDictionary *)layerPortValues
+                                           bindingsState:(DEPortBindingsState *)bindingsState
+                                        atInsertionPoint:(CGPoint)insertionPoint
+                                          componentIndex:(NSUInteger)componentIndex
+                                             canvasState:(nullable DECanvasStateModel *)canvasState
+                                       connectionManager:(DEEditorConnectionManager *)connectionManager
+                                              mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   DELibraryInstance popSwitch = [patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypePopSwitch];
   DEReportMustFixIfNil(popSwitch.instance, @"Scroll patch missing from library");
@@ -1377,12 +1385,12 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return newInsertionModel;
 }
 
-- (DEInsertionModel *)addLongPressForLayer:(DEPatchInstance *)layerPatch
-                              patchLibrary:(DEPatchLibrary *)patchLibrary
-                          atInsertionPoint:(CGPoint)insertionPoint
-                   outputConnectionPatchId:(DEIdentifier)outputConnectionPatchId
-                    outputConnectionPortId:(DEIdentifier)outputConnectionPortId
-                                mainLookup:(id<DEMainLookup>)mainLookup
+- (nullable DEInsertionModel *)addLongPressForLayer:(DEPatchInstance *)layerPatch
+                                       patchLibrary:(DEPatchLibrary *)patchLibrary
+                                   atInsertionPoint:(CGPoint)insertionPoint
+                            outputConnectionPatchId:(DEIdentifier)outputConnectionPatchId
+                             outputConnectionPortId:(DEIdentifier)outputConnectionPortId
+                                         mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   // Add Long Press
   DELibraryInstance longPress = [patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypeLongPress];
@@ -1426,12 +1434,12 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return result;
 }
 
-- (DEInsertionModel *)addDoubleTapForLayer:(DEPatchInstance *)layerPatch
-                              patchLibrary:(DEPatchLibrary *)patchLibrary
-                          atInsertionPoint:(CGPoint)insertionPoint
-                   outputConnectionPatchId:(DEIdentifier)outputConnectionPatchId
-                    outputConnectionPortId:(DEIdentifier)outputConnectionPortId
-                                mainLookup:(id<DEMainLookup>)mainLookup
+- (nullable DEInsertionModel *)addDoubleTapForLayer:(DEPatchInstance *)layerPatch
+                                       patchLibrary:(DEPatchLibrary *)patchLibrary
+                                   atInsertionPoint:(CGPoint)insertionPoint
+                            outputConnectionPatchId:(DEIdentifier)outputConnectionPatchId
+                             outputConnectionPortId:(DEIdentifier)outputConnectionPortId
+                                         mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   // Add Double Tap
   DELibraryInstance doubleTap = [patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypeDoubleTap];
@@ -1478,9 +1486,9 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
                          patchLibrary:(DEPatchLibrary *)patchLibrary
                         bindingsState:(DEPortBindingsState *)bindingsState
                      atInsertionPoint:(CGPoint)insertionPoint
-                          canvasState:(DECanvasStateModel *)canvasState
+                          canvasState:(nullable DECanvasStateModel *)canvasState
                     connectionManager:(DEEditorConnectionManager *)connectionManager
-                           mainLookup:(id<DEMainLookup>)mainLookup
+                           mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   // Interaction =
   DELibraryInstance drag = [patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypeDrag];
@@ -1523,7 +1531,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 - (DEInsertionModel *)addLayerInfoForLayer:(DEPatchInstance *)layerPatch
                               patchLibrary:(DEPatchLibrary *)patchLibrary
                           atInsertionPoint:(CGPoint)insertionPoint
-                                mainLookup:(id<DEMainLookup>)mainLookup
+                                mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   // Layer Info Patch creation
   DELibraryInstance layerInfoPatch = [patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypeLayerInfo];
@@ -1542,7 +1550,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return result;
 }
 
-- (DEInsertionModel *)focus:(DEEditorFocus *)focus
+- (DEInsertionModel *)focus:(nullable DEEditorFocus *)focus
 {
   return [self insertionModelWithFocus:focus];
 }
@@ -1570,7 +1578,8 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
                 }]];
 }
 
-- (DEInsertionModel *)modelBySettingDefaultsToSetValuesOnPatch:(DEPatchInstance *)patch values:(NSDictionary *)values
+- (DEInsertionModel *)modelBySettingDefaultsToSetValuesOnPatch:(DEPatchInstance *)patch
+                                                        values:(nullable NSDictionary *)values
 {
   DEPatchInstance *updatedPatch = patch;
   for (DEPortModel *port in patch.inputs) {
@@ -1585,7 +1594,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 - (DEInsertionModel *)modelByMergingIntoParentInsertionModel:(DEInsertionModel *)parentInsertionModel
                                       insertInsideIfPossible:(const BOOL)insertInsideIfPossible
-                                                  mainLookup:(id<DEMainLookup>)mainLookup
+                                                  mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   return [self modelByMergingIntoParentInsertionModel:parentInsertionModel
                                             withFocus:parentInsertionModel.focus
@@ -1594,9 +1603,9 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 }
 
 - (DEInsertionModel *)modelByMergingIntoParentInsertionModel:(DEInsertionModel *)parentInsertionModel
-                                                   withFocus:(DEEditorFocus *)focus
+                                                   withFocus:(nullable DEEditorFocus *)focus
                                       insertInsideIfPossible:(const BOOL)insertInsideIfPossible
-                                                  mainLookup:(id<DEMainLookup>)mainLookup
+                                                  mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   DEPatchContainer *newCurrent = [parentInsertionModel.patch modelByMergingGraph:self.patch.patchGraph
                                                                   layerHierarchy:self.patch.layerHierarchy
@@ -1618,7 +1627,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 // Passes the current container editor data into the block and updates it to be whatever is passed back.
 - (DEInsertionModel *)modelByUpdatingEditorDataWithBlock:
-  (DEPatchEditorData * (^_Nonnull)(DEPatchEditorData *editorData))editorDataBlock
+  (DEPatchEditorData *_Nullable (^_Nonnull)(DEPatchEditorData *_Nullable editorData))editorDataBlock
 {
   // Grab the current insertion model/patch.
   DEPatchContainer *currentContainer = self.patch;
@@ -1635,11 +1644,12 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
   return [self insertionModelWithPatch:currentContainer];
 }
 
-- (DEInsertionModel *)modelByDeconstructingInstanceWithIdentifier:(DEIdentifier)identifier
-                                                       mainLookup:(id<DEMainLookup>)mainLookup
-                                                portValuesManager:(DEPortValuesManager *)portValuesManager
-                                                 outAddedPatchIDs:(NSArray<NSNumber *> **)addedPatchIDs
-                                                     invalidError:(NSError **)error
+- (DEInsertionModel *)
+  modelByDeconstructingInstanceWithIdentifier:(DEIdentifier)identifier
+                                   mainLookup:(id<DEMainLookup>)mainLookup
+                            portValuesManager:(DEPortValuesManager *)portValuesManager
+                             outAddedPatchIDs:(NSArray<NSNumber *> *_Nullable __autoreleasing *_Nullable)addedPatchIDs
+                                 invalidError:(NSError *_Nullable __autoreleasing *_Nullable)error
 {
   // For now, components that have child layers are not allowed to be ungrouped, since we lose the child layers
   // Validate this first to ensure that we can process this component instance
@@ -1676,8 +1686,8 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 - (DEInsertionModel *)modelByUngroupingLayers:(NSArray<NSNumber *> *)groups
                                       inPatch:(DEPatchContainer *)currentContainer
-                            rendererInspector:(DERendererInspector *)rendererInspector
-                            bindingDataSource:(id<DEModelControllerBindingDataSource> const)bindingDataSource
+                            rendererInspector:(nullable DERendererInspector *)rendererInspector
+                            bindingDataSource:(id<DEModelControllerBindingDataSource> _Nullable const)bindingDataSource
                             portValuesManager:(DEPortValuesManager *)portValuesManager
                                    mainLookup:(id<DEMainLookup>)mainLookup
 {
@@ -1776,7 +1786,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 - (DEInsertionModel *)modelByMovingArtboard:(DEIdentifier)artboardState
                                    position:(CGPoint)position
-                              inComposition:(DEComposition *)composition
+                              inComposition:(nullable DEComposition *)composition
 {
   DECanvasStateModel *csm = [composition findCanvasState:artboardState];
 
@@ -1791,7 +1801,7 @@ static NSString *DEJavaScriptSourceForPatch(DEPatchInstance *patchInstance,
 
 - (DEInsertionModel *)modelByResizingArtboard:(DEIdentifier)artboardState
                                          size:(CGSize)size
-                                inComposition:(DEComposition *)composition
+                                inComposition:(nullable DEComposition *)composition
 {
   DECanvasStateModel *csm = [composition findCanvasState:artboardState];
 

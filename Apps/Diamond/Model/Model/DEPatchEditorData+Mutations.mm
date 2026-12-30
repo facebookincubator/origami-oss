@@ -69,7 +69,7 @@
     build];
 }
 
-- (instancetype)withSelectedDeviceColor:(NSString *)selectedDeviceColor
+- (instancetype)withSelectedDeviceColor:(nullable NSString *)selectedDeviceColor
 {
   return [[[DEPatchEditorDataBuilder patchEditorDataFromExistingPatchEditorData:self]
     withSelectedDeviceColor:selectedDeviceColor] build];

@@ -20,13 +20,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NSImage (Transformations)
 
+/// Returns the rotated image, or the original if no rotation is needed or the source cannot be decoded for rotation.
 - (NSImage *)rotateImageByDegrees:(double)degrees;
 
-/// Returns an image proportionally scaled down with the size parameter being the largest axis on the image.
-- (NSImage *)scaleProportionally:(CGFloat)size;
+/// Scales the image proportionally, with size as the largest axis. Returns nil if the scaled TIFF cannot be decoded.
+- (nullable NSImage *)scaleProportionally:(CGFloat)size;
 
-/// Returns a new image scaled to the new size.
-- (NSImage *)scaleToSize:(CGSize)size;
+/// Returns the scaled image, the original if size is zero or a TIFF could not be produced, or nil if decoding fails.
+- (nullable NSImage *)scaleToSize:(CGSize)size;
 
 @end
 

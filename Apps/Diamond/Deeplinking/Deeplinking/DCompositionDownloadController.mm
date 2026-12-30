@@ -229,8 +229,11 @@ NS_ASSUME_NONNULL_BEGIN
       // if a file with the same name exists, append/increment number at the end
       NSString *newFileName = [[oldFileName stringByDeletingPathExtension]
         stringByAppendingString:[NSString stringWithFormat:@" %d", fileNumber++]];
-      newFileLocation = [destinationFolder
-        URLByAppendingPathComponent:[newFileName stringByAppendingPathExtension:[oldFileName pathExtension]]];
+      NSString *const pathExtension = oldFileName.pathExtension;
+      if (pathExtension.length > 0) {
+        newFileName = [newFileName stringByAppendingPathExtension:pathExtension] ?: newFileName;
+      }
+      newFileLocation = [destinationFolder URLByAppendingPathComponent:newFileName];
     } else { // failure
       if (movingError && outError) {
         *outError = movingError;
@@ -273,9 +276,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)continueOpenRemoteFileViaNSURLSessionWithDownloadURL:(NSURL *)downloadURL
 {
-  NSURLSession *urlSession = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.defaultSessionConfiguration
-                                                           delegate:self
-                                                      delegateQueue:nil];
+  NSURLSession *urlSession =
+    [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.defaultSessionConfiguration
+                                  delegate:self
+                             delegateQueue:nil];
   NSURLSessionDownloadTask *downloadTask = [urlSession downloadTaskWithURL:downloadURL];
 
   auto __weak weakSelf = self;
@@ -289,9 +293,7 @@ NS_ASSUME_NONNULL_BEGIN
       showDownloadProgressAlertWithDownloadTaskCancellation:^{
         [downloadTask cancel];
       }
-      completion:^(
-       NSProgressIndicator *progressView,
-       NSAlert *alertView
+      completion:^(NSProgressIndicator *progressView, NSAlert *alertView
 
       ) {
         strongSelf->_progressIndicator = progressView;
@@ -325,7 +327,9 @@ NS_ASSUME_NONNULL_BEGIN
 {
   dispatch_async(dispatch_get_main_queue(), ^{
     if (self->_progressAlert) {
-      [NSApp endSheet:[self->_progressAlert window]];
+      if (NSWindow *const window = self->_progressAlert.window) {
+        [NSApp endSheet:window];
+      }
       self->_progressAlert = nil;
       self->_progressIndicator = nil;
     }
@@ -345,8 +349,7 @@ NS_ASSUME_NONNULL_BEGIN
 {
   dispatch_async(dispatch_get_main_queue(), ^{
     if (self->_progressIndicator) {
-      self->_progressIndicator.doubleValue =
-        (float)totalBytesWritten / (float)totalBytesExpectedToWrite;
+      self->_progressIndicator.doubleValue = (float)totalBytesWritten / (float)totalBytesExpectedToWrite;
     }
   });
 }

@@ -28,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (strong) IBOutlet NSView *view;
 @property (nonatomic, readonly, strong) DEDeviceInfo *device;
 
-- (DEInsertionModel *)currentContainerInsertionModel;
+- (nullable DEInsertionModel *)currentContainerInsertionModel;
 
 @end
 

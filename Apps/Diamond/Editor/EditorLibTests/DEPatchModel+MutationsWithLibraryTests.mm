@@ -65,6 +65,15 @@
     originalType, DEValueType::STRING, @"Original type should not already be STRING to make this test meaningful");
 }
 
+- (void)testChangingVariantType_WithoutPatchLibraryReturnsNil
+{
+  DELibraryInstance libraryInstance = [_patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypeSplitter];
+  XCTAssertNotNil(libraryInstance.instance);
+  XCTAssertNil([libraryInstance.instance modelByChangingVariantType:DEValueType::STRING
+                                                            subtype:DEValueSubtype { }
+                                                  usingPatchLibrary:nil]);
+}
+
 - (void)testChangingVariantType_PreservesNameAndIdentifier
 {
   DELibraryInstance splitterInstance = [_patchLibrary defaultNewInstanceForPrototype:DEPatchPrototypeSplitter];

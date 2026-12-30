@@ -30,9 +30,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @implementation DEPatchInstance (MutationsWithLibrary)
 
-- (instancetype)modelByChangingVariantType:(DEValueType)type
-                                   subtype:(DEValueSubtype)subtype
-                         usingPatchLibrary:(DEPatchLibrary *)patchLibrary
+- (nullable instancetype)modelByChangingVariantType:(DEValueType)type
+                                            subtype:(DEValueSubtype)subtype
+                                  usingPatchLibrary:(nullable DEPatchLibrary *)patchLibrary
 {
   // Find a prototype similar to the current one but with the desired type
   DEPatchLibraryMain *main = [patchLibrary variantPatchForPrototype:self.prototype

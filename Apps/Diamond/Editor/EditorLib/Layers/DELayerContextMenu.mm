@@ -209,28 +209,33 @@ NS_ASSUME_NONNULL_BEGIN
                                             target:helper]];
   }
 
-  if ([helper.delegate contextMenuCanUnlinkComponentInstance:layerInstance]) {
-    [contextMenu
-      addItem:[NSMenuItem itemWithTitle:[helper.delegate contextMenuTitleForUnlinkComponentInstance:layerInstance]
-                                 action:@selector(unlinkComponentFromLibrary:)
-                                 target:helper]];
+  NSString *unlinkTitle = [helper.delegate contextMenuCanUnlinkComponentInstance:layerInstance]
+    ? [helper.delegate contextMenuTitleForUnlinkComponentInstance:layerInstance]
+    : nil;
+  if (unlinkTitle) {
+    [contextMenu addItem:[NSMenuItem itemWithTitle:unlinkTitle
+                                            action:@selector(unlinkComponentFromLibrary:)
+                                            target:helper]];
   }
 
-  if ([helper.delegate contextMenuCanRelinkComponentInstance:layerInstance] && canEditCurrentContainer) {
-    [contextMenu
-      addItem:[NSMenuItem itemWithTitle:[helper.delegate contextMenuTitleForRelinkComponentInstance:layerInstance]
-                                 action:@selector(relinkComponentFromLibrary:)
-                                 target:helper]];
+  NSString *relinkTitle =
+    [helper.delegate contextMenuCanRelinkComponentInstance:layerInstance] && canEditCurrentContainer
+    ? [helper.delegate contextMenuTitleForRelinkComponentInstance:layerInstance]
+    : nil;
+  if (relinkTitle) {
+    [contextMenu addItem:[NSMenuItem itemWithTitle:relinkTitle
+                                            action:@selector(relinkComponentFromLibrary:)
+                                            target:helper]];
   }
 
   [contextMenu addItem:[NSMenuItem separatorItem]];
 
   if (isComponent && !isVirtualSublayer) {
-    if ([helper.delegate contextMenuCanAddComponentInstanceToLibrary:layerInstance]) {
-      [contextMenu addItem:[NSMenuItem itemWithTitle:[helper.delegate
-                                                       contextMenuTitleForAddComponentInstanceToLibrary:layerInstance]
-                                              action:@selector(addComponentToLibrary:)
-                                              target:helper]];
+    NSString *addTitle = [helper.delegate contextMenuCanAddComponentInstanceToLibrary:layerInstance]
+      ? [helper.delegate contextMenuTitleForAddComponentInstanceToLibrary:layerInstance]
+      : nil;
+    if (addTitle) {
+      [contextMenu addItem:[NSMenuItem itemWithTitle:addTitle action:@selector(addComponentToLibrary:) target:helper]];
     }
 
     [contextMenu addItem:[NSMenuItem separatorItem]];

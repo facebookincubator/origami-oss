@@ -59,6 +59,8 @@
 @class DEValue;
 @class DRRenderer;
 
+NS_ASSUME_NONNULL_BEGIN
+
 extern NSString *const DEModelControllerErrorDomain;
 
 typedef NS_ENUM(NSUInteger, DEModelControllerErrorCode) {
@@ -113,23 +115,25 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 - (instancetype)initWithEngineBridge:(DEEngineBridge *)engineBridge
                          undoManager:(DEUndoManager *)undoManager
-                       initialDevice:(DEDeviceInfo *)device
+                       initialDevice:(nullable DEDeviceInfo *)device
                      resourceManager:(DEResourceManager *)resourceManager
-                        patchLibrary:(DEPatchLibrary *)patchLibrary;
+                        patchLibrary:(DEPatchLibrary *)patchLibrary NS_DESIGNATED_INITIALIZER;
 
 - (void)loadFromComposition:(DEComposition *)composition andValues:(NSDictionary<NSNumber *, DEValue *> *)values;
 
-- (void)loadFromSerializedRepresentation:(NSDictionary *)serialized
-                            documentType:(NSString *)documentType
+/// Calls completion on the main queue. Metadata is nil if loading fails.
+- (void)loadFromSerializedRepresentation:(nullable NSDictionary<NSString *, id> *)serialized
+                            documentType:(nullable NSString *)documentType
                              instanceKey:(int32_t)instanceKey
-                          withCompletion:(void (^)(DEFileMetadata *fileMetadata,
+                          withCompletion:(void (^)(DEFileMetadata *_Nullable fileMetadata,
                                                    NSArray<NSError *> *_Nullable warnings,
                                                    NSError *_Nullable error))completion;
 
-- (void)loadSystemInfoModel:(DEComponentPublishingSystemInfoModel *)systemInfoModel
-             withComponents:(NSSet<NSNumber *> *)selectedComponentIdentifiers;
+- (void)loadSystemInfoModel:(nullable DEComponentPublishingSystemInfoModel *)systemInfoModel
+             withComponents:(nullable NSSet<NSNumber *> *)selectedComponentIdentifiers;
 
-@property (nonatomic, readonly) DEComposition *composition;
+/// Nil until a composition is loaded successfully. Main thread only.
+@property (nonatomic, readonly, nullable) DEComposition *composition;
 
 /**
  Increases by one with every edit of the composition or of static port values, including undo and redo, so a client that
@@ -161,17 +165,20 @@ D_INIT_AND_NEW_UNAVAILABLE
 /**
  We need to forward some information to the port values manager about bindings so this protocol helps us expose via the model controller
  */
-@property (nonatomic, weak) id<DEModelControllerBindingDataSource> bindingDataSource;
+@property (nonatomic, weak, nullable) id<DEModelControllerBindingDataSource> bindingDataSource;
 
 // Many model-related things actually depend on the UI state. One day it may make sense to have many editors and one modelController. In that
 // case, we'd need to figure out a few different UI edge cases. Until then, DEModelController and DEEditor are in a 1:1 relationship.
-@property (nonatomic, weak) DEEditor *editor;
+@property (nonatomic, weak, nullable) DEEditor *editor;
 
-@property (nonatomic, weak) id<DEModelControllerDelegate> delegate;
+@property (nonatomic, weak, nullable) id<DEModelControllerDelegate> delegate;
 
-- (DEInsertionModel *)insertionModelForRootWithCurrentFocus:(DEEditorFocus *)currentFocus;
+/// Nil before the composition is loaded. Pass nil focus to leave the selection unchanged.
+- (nullable DEInsertionModel *)insertionModelForRootWithCurrentFocus:(nullable DEEditorFocus *)currentFocus;
 
-- (DEInsertionModel *)insertionModelForContainer:(DEIdentifier)containerId currentFocus:(DEEditorFocus *)currentFocus;
+/// Nil if there is no attached editor or the container is not in its current patch stack.
+- (nullable DEInsertionModel *)insertionModelForContainer:(DEIdentifier)containerId
+                                             currentFocus:(nullable DEEditorFocus *)currentFocus;
 
 /**
  Call to process and insert an insertion model.
@@ -183,7 +190,7 @@ D_INIT_AND_NEW_UNAVAILABLE
  */
 - (BOOL)insertInsertionModel:(nullable DEInsertionModel *)insertionModel
             priorityRenderer:(nullable DRRenderer *)priorityRenderer
-                       error:(NSError **_Nullable)outError;
+                       error:(NSError *_Nullable *_Nullable)outError;
 
 /**
  This is used when the user chooses to change the type of a global variable broadcaster and wants the change to propagate down to all of the broadcaster's associated receivers. We update each receiver and include the updated containers in the new composition.
@@ -208,9 +215,11 @@ D_INIT_AND_NEW_UNAVAILABLE
 - (void)deleteMainComponentByReplacingInstancesWithNewComponent:(DEExternalComponent *)newMainComponentNormalized
                                           mainComponentToDelete:(NSString *)mainComponentToDelete;
 
-@property (nonatomic, strong) DEDeviceInfo *device;
+/// Nil if no initial or saved device was available. Assigning nil leaves the current device unchanged.
+@property (nonatomic, strong, nullable) DEDeviceInfo *device;
 
-@property (nonatomic, strong) NSString *deviceColor;
+/// Nil when no device color is selected.
+@property (nonatomic, strong, nullable) NSString *deviceColor;
 
 @property (atomic, readonly, strong) DEPortValuesManager *portValuesManager;
 
@@ -222,12 +231,13 @@ D_INIT_AND_NEW_UNAVAILABLE
 @property (atomic, readonly, copy) DEStyleLibrary *styleLibrary;
 
 // These may be read on any thread. They are immutable and protected by an atomic property.
-@property (atomic, readonly, copy)
+// Nil until the corresponding execution result has been received.
+@property (atomic, readonly, copy, nullable)
   NSArray<DEConnectionModel *> *backwardsEdges; // Connections that are detected as "delayed" or "backwards"
-@property (atomic, readonly, copy) NSArray<NSNumber *> *errorPatches;
-@property (atomic, readonly, copy) NSSet<NSNumber *> *loopedPorts;
-@property (atomic, readonly, copy) NSDictionary<NSNumber *, NSArray<DEValue *> *> *fullLoopValues;
-@property (atomic, readonly, copy) DIdentifierDictionary<NSNumber *> *evaluationTimes;
+@property (atomic, readonly, copy, nullable) NSArray<NSNumber *> *errorPatches;
+@property (atomic, readonly, copy, nullable) NSSet<NSNumber *> *loopedPorts;
+@property (atomic, readonly, copy, nullable) NSDictionary<NSNumber *, NSArray<DEValue *> *> *fullLoopValues;
+@property (atomic, readonly, copy, nullable) DIdentifierDictionary<NSNumber *> *evaluationTimes;
 
 - (NSUInteger)patchLoopCount:(DEIdentifier)patchID;
 - (NSUInteger)layerLoopCount:(DEIdentifier)patchID;
@@ -264,29 +274,29 @@ D_INIT_AND_NEW_UNAVAILABLE
  This method validates that a patch can be inserted inside a particular container.
 
  @param patch the proposed patch to be inserted.
- @param container the receiver of the patch.
+ @param container the receiver of the patch, or nil if the current container is no longer available.
  @param pasted a boolean value to determine the origin of the caller.
  @param error if validation fails, will fill the error with appropriate information that can be forwarded to the UI.
  @return wether the validation passes of fails.
  */
 - (BOOL)canInsertPatch:(DEPatchInstance *)patch
-           inContainer:(DEPatchContainer *)container
+           inContainer:(nullable DEPatchContainer *)container
                 pasted:(BOOL)pasted
-                 error:(NSError **_Nullable)error;
+                 error:(NSError *_Nullable *_Nullable)error;
 
-/// This is the system info for documents which are also systems
-@property (nonatomic, strong) DEComponentPublishingSystemInfoModel *systemInfoModel;
+/// Nil for ordinary documents that are not also systems.
+@property (nonatomic, strong, nullable) DEComponentPublishingSystemInfoModel *systemInfoModel;
 
 /**
  Update resource values on the provided ports.
 
- @param resource the prospective resource to update.
+ @param resource the prospective resource to update, or nil if it could not be created.
  @param portIdentifiers the array of port identifiers (as NSNumbers) where the value should be updated.
- @param completion returns the new resource identifier or DEOpaqueInvalid if it fails and the name of the new resource.
+ @param completion receives the new resource identifier and name, or DEOpaqueInvalid and nil on failure.
  */
-- (void)updateResource:(DEProspectiveResource *)resource
+- (void)updateResource:(nullable DEProspectiveResource *)resource
                  ports:(NSArray<NSNumber *> *)portIdentifiers
-            completion:(void (^)(DEIdentifier, NSString *))completion;
+            completion:(void (^)(DEIdentifier, NSString *_Nullable))completion;
 
 /**
  Replace a resource by another updating the values on the provided ports and updating the media patches
@@ -352,13 +362,13 @@ D_INIT_AND_NEW_UNAVAILABLE
 /**
  Returns which comment each patch of the given root or component belongs to, as the patch editor lays it out
  (DEContainerPatchLayouts, DECommentMembership), whether or not the container is shown. Cached until the document
- changes. Main thread only.
+ changes. Returns nil until a composition is loaded. Main thread only.
  */
-- (DECommentMembership *)commentMembershipForContainer:(DEPatchContainer *)container;
+- (nullable DECommentMembership *)commentMembershipForContainer:(DEPatchContainer *)container;
 
 /// The frames the patch editor gives the container's patches (DEContainerPatchLayouts, graph coordinates), whether or not the
-/// container is shown: what commentMembershipForContainer: measures. Main thread only.
-- (DIdentifierDictionary<DEPatchViewLayout *> *)patchLayoutsForContainer:(DEPatchContainer *)container;
+/// container is shown: what commentMembershipForContainer: measures. Nil until loaded. Main thread only.
+- (nullable DIdentifierDictionary<DEPatchViewLayout *> *)patchLayoutsForContainer:(DEPatchContainer *)container;
 
 /// Same as commentMembershipForContainer: for any version of the document, such as one at an earlier revision. Not cached.
 - (DECommentMembership *)commentMembershipForContainer:(DEPatchContainer *)container
@@ -385,11 +395,11 @@ D_INIT_AND_NEW_UNAVAILABLE
                                   patchLoopCounts:(DIdentifierDictionary<NSNumber *> *)patchLoopCounts
                                   layerLoopCounts:(DIdentifierDictionary<NSNumber *> *)layerLoopCounts
                                      forContainer:(DEIdentifier)observedContainer
-                                   backwardsEdges:(NSArray *)engineBackwardsEdges
-                                     errorPatches:(NSArray *)engineErrorPatches
+                                   backwardsEdges:(NSArray<DEConnectionModel *> *)engineBackwardsEdges
+                                     errorPatches:(NSArray<NSNumber *> *)engineErrorPatches
                                       logMessages:(NSArray<DELogMessage *> *)logMessages
                                   evaluationTimes:(DIdentifierDictionary<NSNumber *> *)evaluationTimes
-                                       completion:(void (^_Nullable)())completion;
+                                       completion:(void (^_Nullable)(void))completion;
 
 @end
 
@@ -406,3 +416,5 @@ D_INIT_AND_NEW_UNAVAILABLE
   didFinishLoadingInitialComposition:(DEComposition *)composition;
 
 @end
+
+NS_ASSUME_NONNULL_END

@@ -543,7 +543,7 @@ static void _processPathElement(void *info, const CGPathElement *element);
   [self setNeedsLayout];
 }
 
-- (void)updateWithFocus:(DEEditorFocus *)focus
+- (void)updateWithFocus:(nullable DEEditorFocus *)focus
 {
   if (focus.target == DEEditorFocusTargetInputPortDot || focus.target == DEEditorFocusTargetOutputPortDot ||
       focus.target == DEEditorFocusTargetInputPortValue) {
@@ -551,7 +551,7 @@ static void _processPathElement(void *info, const CGPathElement *element);
     self.selectedPatches = @[];
   } else {
     self.selectedPort = DEIdentifierInvalid;
-    self.selectedPatches = focus.selectedPatches;
+    self.selectedPatches = focus.selectedPatches ?: @[];
   }
 }
 

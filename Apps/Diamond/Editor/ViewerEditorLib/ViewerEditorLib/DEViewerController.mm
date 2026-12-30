@@ -848,10 +848,10 @@ static inline CGFloat scaleRange(CGFloat value, CGFloat baseMin, CGFloat baseMax
   [self.view.window makeFirstResponder:self.view];
 }
 
-- (void)endRecordingWithCompletion:(void (^)(NSError *, NSURL *))completion
+- (void)endRecordingWithCompletion:(void (^_Nullable)(NSError *_Nullable error, NSURL *_Nullable fileURL))completion
 {
   auto __weak weakSelf = self;
-  [_recorder completeCaptureWithCompletion:^(NSError *error, NSURL *fileURL) {
+  [_recorder completeCaptureWithCompletion:^(NSError *_Nullable error, NSURL *_Nullable fileURL) {
     if (completion) {
       completion(error, fileURL);
     }

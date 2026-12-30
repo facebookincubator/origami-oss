@@ -78,7 +78,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface DIdentifierMutableDictionary<__covariant ObjectType> : NSObject
 
-+ (instancetype)identifierDictionaryFromNSDictionary:(NSDictionary<NSNumber *, ObjectType> *)nsDictionary;
++ (instancetype)identifierDictionaryFromNSDictionary:(nullable NSDictionary<NSNumber *, ObjectType> *)nsDictionary;
 
 /*
  This convenience method is more convenient than a "mutableCopy" method because it can deal with nil more easily.

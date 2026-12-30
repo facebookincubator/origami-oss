@@ -87,6 +87,11 @@ static NSString *const SHORTCUT_SHIFT_STRING = @"\u21E7";
   }
 }
 
+- (void)testFunctionKeyDisplayStringPreservesMissingInput
+{
+  XCTAssertNil([DEKeyboardHelper stringFromFunctionKey:nil]);
+}
+
 - (void)testConvertKeyCodeOnly
 {
   {

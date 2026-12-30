@@ -33,6 +33,8 @@
 #import <diamond/foundation/device_info_generated.h>
 #import <diamond/foundation/resource_file.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DERemoteViewersManager () <FBAHDeviceManagerObserver>
 
 @end
@@ -46,7 +48,7 @@
 
   NSHashTable<id<DERemoteViewersObserver>> *_observers;
 
-  DNRemoteCompositionWriter *_remoteCompositionWriter;
+  DNRemoteCompositionWriter *_Nullable _remoteCompositionWriter;
 }
 
 + (instancetype)sharedInstance
@@ -95,7 +97,7 @@
   return self;
 }
 
-- (NSArray *)allDevices
+- (NSArray<FBAHDevice *> *)allDevices
 {
   return [_deviceManager allDiscoveredDevices];
 }
@@ -105,7 +107,7 @@
   return _deviceManager.discoveryServices;
 }
 
-- (FBAHDevice *)firstAvailableDevice
+- (nullable FBAHDevice *)firstAvailableDevice
 {
   for (FBAHDevice *device in self.allDevices) {
     if (device.status == FBAHDeviceStatusAvailable && [self ownerForDevice:device] == nil) {
@@ -116,12 +118,12 @@
   return nil;
 }
 
-- (nullable FBAHDevice *)desiredDeviceForViewerOwner:(id<DEViewerOwner>)owner
+- (nullable FBAHDevice *)desiredDeviceForViewerOwner:(nullable id<DEViewerOwner>)owner
 {
-  return [_desiredDevices objectForKey:owner];
+  return owner ? [_desiredDevices objectForKey:owner] : nil;
 }
 
-- (id<DEViewerOwner>)ownerForDevice:(FBAHDevice *)device
+- (nullable id<DEViewerOwner>)ownerForDevice:(FBAHDevice *)device
 {
   for (id<DEViewerOwner> owner in _desiredDevices.keyEnumerator) {
     FBAHDevice *ownerDevice = [_desiredDevices objectForKey:owner];
@@ -159,13 +161,13 @@
   [[self ownerForDevice:device] didConnectToRemoteDeviceViewer:device channel:channel];
 }
 
-- (void)_channelDidDisconnectFromDevice:(FBAHDevice *)device
-                              withOwner:(id<DEViewerOwner>)owner
-                                channel:(id<FBAHChannel>)channel
+- (void)_channelDidDisconnectFromDevice:(FBAHDevice *)device withOwner:(nullable id<DEViewerOwner>)ownerOrNil
 {
   [_channelsForDevices removeObjectForKey:device];
-  [self disconnectDeviceChannel:device fromCurrentOwner:owner];
-  [_desiredDevices removeObjectForKey:owner];
+  if (id<DEViewerOwner> owner = ownerOrNil) {
+    [self disconnectDeviceChannel:device fromCurrentOwner:owner];
+    [_desiredDevices removeObjectForKey:owner];
+  }
 }
 
 // We have to cull these because the owner will have already gone to nil in our lookup table when it's deallocating
@@ -186,17 +188,25 @@
   }
 }
 
-- (void)setDesiredDevice:(FBAHDevice *)device forViewerOwner:(id<DEViewerOwner>)owner documentID:(NSString *)documentID
+- (void)setDesiredDevice:(nullable FBAHDevice *)deviceOrNil
+          forViewerOwner:(nullable id<DEViewerOwner>)ownerOrNil
+              documentID:(nullable NSString *)documentID
 {
+  id<DEViewerOwner> owner = ownerOrNil;
+  if (!owner) {
+    return;
+  }
+
+  FBAHDevice *device = deviceOrNil;
   FBAHDevice *currentDeviceForNewOwner = [_desiredDevices objectForKey:owner];
-  id<DEViewerOwner> existingOwnerForDevice = [self ownerForDevice:device];
+  id<DEViewerOwner> existingOwnerForDevice = device ? [self ownerForDevice:device] : nil;
 
   // No change.
   if (owner == existingOwnerForDevice) {
     return;
   }
 
-  if (existingOwnerForDevice) {
+  if (device && existingOwnerForDevice) {
     [self disconnectDeviceChannel:device fromCurrentOwner:existingOwnerForDevice];
     [_desiredDevices removeObjectForKey:existingOwnerForDevice];
   }
@@ -215,7 +225,7 @@
 
   if (device) {
     auto __weak weakSelf = self;
-    id<DEViewerOwner> __weak weakOwner = owner ? owner : nil;
+    __weak id<DEViewerOwner> _Nullable weakOwner = owner;
     [_deviceManager connectDevice:device
       onConnect:^(id<FBAHChannel> channel) {
         __strong auto strongSelf = weakSelf;
@@ -233,9 +243,9 @@
         [strongSelf _successConnectingToDevice:device channel:channel];
         [[strongSelf notify] remoteViewersManager:strongSelf didConnectToDevice:device];
       }
-      onDisconnect:^(id<FBAHChannel> channel, NSError *error) {
+      onDisconnect:^(id<FBAHChannel> channel, NSError *_Nullable error) {
         DCLogDebug(@"Disconnected from remote device!");
-        [weakSelf _channelDidDisconnectFromDevice:device withOwner:weakOwner channel:channel];
+        [weakSelf _channelDidDisconnectFromDevice:device withOwner:weakOwner];
       }];
   }
 
@@ -283,9 +293,11 @@
 }
 
 - (void)discovery:(id<FBAHDiscovery>)discovery
-  viewerAppForegroundedForDevice:(FBAHDevice *)device
-                         channel:(id<FBAHChannel>)channel
+  viewerAppForegroundedForDevice:(nullable FBAHDevice *)deviceOrNil
+                         channel:(nullable id<FBAHChannel>)channelOrNil
 {
+  FBAHDevice *device = deviceOrNil;
+  id<FBAHChannel> channel = channelOrNil;
   if (!device || !channel) {
     return;
   }
@@ -331,53 +343,53 @@
 
 - (void)sendCompositionFileWrapper:(NSFileWrapper *)wrapper
                withCompositionInfo:(DERemoteCompositionInfo)compositionInfo
-                          toDevice:(FBAHDevice *)device
-                        completion:(void (^)(NSError *))completion
+                          toDevice:(nullable FBAHDevice *)deviceOrNil
+                        completion:(void (^_Nullable)(NSError *_Nullable error))completion
 {
-  // Attempt connect
-  if (device) {
-    id<FBAHChannel> existingChannelForDevice = [_channelsForDevices objectForKey:device];
-
-    if (!existingChannelForDevice) {
-      __weak DERemoteViewersManager *weakSelf = self;
-      [_deviceManager connectDevice:device
-        onConnect:^(id<FBAHChannel> channel) {
-          DCLogDebug(@"Connected to remote device!");
-          DERemoteViewersManager *strongSelf = weakSelf;
-          [strongSelf _successConnectingToDevice:device channel:channel];
-          [strongSelf sendCompositionFileWrapper:wrapper
-                             withCompositionInfo:compositionInfo
-                                        toDevice:device
-                                      completion:completion];
-        }
-        onDisconnect:^(id<FBAHChannel> channel, NSError *disconnectError) {
-          DCLogDebug(@"Disconnected from remote device!");
-          [weakSelf _channelDidDisconnectFromDevice:device withOwner:nil channel:channel];
-        }];
-      return;
-    }
-
-    [self sendCompositionFileWrapper:wrapper
-                 withCompositionInfo:compositionInfo
-                            toDevice:device
-                             channel:existingChannelForDevice
-                          completion:completion];
+  FBAHDevice *device = deviceOrNil;
+  if (!device) {
+    return;
   }
+
+  id<FBAHChannel> existingChannelForDevice = [_channelsForDevices objectForKey:device];
+  if (!existingChannelForDevice) {
+    auto __weak weakSelf = self;
+    [_deviceManager connectDevice:device
+      onConnect:^(id<FBAHChannel> channel) {
+        DCLogDebug(@"Connected to remote device!");
+        auto strongSelf = weakSelf;
+        [strongSelf _successConnectingToDevice:device channel:channel];
+        [strongSelf sendCompositionFileWrapper:wrapper
+                           withCompositionInfo:compositionInfo
+                                      toDevice:device
+                                    completion:completion];
+      }
+      onDisconnect:^(id<FBAHChannel> channel, NSError *_Nullable disconnectError) {
+        DCLogDebug(@"Disconnected from remote device!");
+        [weakSelf _channelDidDisconnectFromDevice:device withOwner:nil];
+      }];
+    return;
+  }
+
+  [self sendCompositionFileWrapper:wrapper
+               withCompositionInfo:compositionInfo
+                          toDevice:device
+                           channel:existingChannelForDevice
+                        completion:completion];
 }
 
 - (void)sendCompositionFileWrapper:(NSFileWrapper *)wrapper
                withCompositionInfo:(DERemoteCompositionInfo)compositionInfo
                           toDevice:(FBAHDevice *)device
                            channel:(id<FBAHChannel>)channel
-                        completion:(void (^)(NSError *))completion
+                        completion:(void (^_Nullable)(NSError *_Nullable error))completion
 {
   _remoteCompositionWriter =
-    [[DNRemoteCompositionWriter alloc] initWithCompositionFileWrapper:wrapper
-                                                          forFileType:compositionInfo.fileType];
+    [[DNRemoteCompositionWriter alloc] initWithCompositionFileWrapper:wrapper forFileType:compositionInfo.fileType];
 
-  __weak DERemoteViewersManager *weakSelf = self;
+  auto __weak weakSelf = self;
   [_remoteCompositionWriter sendCompositionOverChannel:channel
-                                            completion:^(NSError *error) {
+                                            completion:^(NSError *_Nullable error) {
                                               if (completion) {
                                                 completion(error);
                                               }
@@ -389,9 +401,9 @@
                                             }];
 }
 
-- (void)_becomeViewerWithDocumentID:(NSString *)documentID
+- (void)_becomeViewerWithDocumentID:(nullable NSString *)documentID
                             channel:(id<FBAHChannel>)channel
-                         completion:(void (^)(NSError *))completion
+                         completion:(void (^_Nullable)(NSError *error))completion
 {
   dispatch_data_t rawData = nil;
   if (documentID.length) {
@@ -402,11 +414,11 @@
   [channel sendFrameOfType:diamond::FBAHFrameTypeBecomeViewer
                        tag:0
                withPayload:rawData
-                  callback:^(NSError *error) {
-                    if (error) {
+                  callback:^(NSError *_Nullable error) {
+                    if (NSError *sendError = error) {
                       dispatch_async(dispatch_get_main_queue(), ^{
                         if (completion) {
-                          completion(error);
+                          completion(sendError);
                         }
                       });
                     }
@@ -415,8 +427,9 @@
 
 #pragma mark - Sending Fonts
 
-- (void)sendFonts:(NSArray<NSURL *> *)fontFileURLs toDevice:(FBAHDevice *)device
+- (void)sendFonts:(nullable NSArray<NSURL *> *)fontFileURLs toDevice:(nullable FBAHDevice *)deviceOrNil
 {
+  FBAHDevice *device = deviceOrNil;
   if (fontFileURLs.count == 0 || !device) {
     return;
   }
@@ -493,3 +506,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

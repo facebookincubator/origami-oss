@@ -336,7 +336,8 @@
 
 - (DEPatchSelectionType)currentSelectionType
 {
-  return [self.focus selectionTypeInCurrentContainer:self.currentContainer];
+  DEPatchContainer *currentContainer = self.currentContainer;
+  return currentContainer ? [self.focus selectionTypeInCurrentContainer:currentContainer] : DEPatchSelectionEmpty;
 }
 
 #pragma mark - NSResponder

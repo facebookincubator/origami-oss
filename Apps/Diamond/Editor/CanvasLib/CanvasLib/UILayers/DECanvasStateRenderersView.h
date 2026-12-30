@@ -45,7 +45,7 @@ D_INIT_WITH_CODER_UNAVAILABLE
 - (void)setCanvasResponder:(id<DECanvasResponder>)canvasResponder;
 - (void)setCanvasStates:(NSArray<DECanvasStateModel *> *)canvasStates;
 - (void)setCanvasStateFrames:(folly::F14FastMap<DEIdentifier, CGRect>)canvasStateFrames;
-- (void)setDevice:(DEDeviceInfo *)device;
+- (void)setDevice:(nullable DEDeviceInfo *)device;
 - (void)setStyle:(DECanvasComponentStyle *)style;
 - (void)setCalloutLayers:(nullable NSArray<NSNumber *> *)calloutLayers;
 - (void)setTopObservedInstancePath:(nullable DEPatchIndexPathModel *)topObservedInstancePath;

@@ -37,6 +37,8 @@
 #import <Model/DEResourceType.h>
 #import <Model/DEValueType.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @protocol DECanvasInterface;
 @class DEAnalyticsWithPatchStatistics;
 @class DEDeviceInfo;
@@ -89,13 +91,15 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
                                        DEViewerWindowInfoProvider,
                                        NSObject>
 
-- (NSString *)documentTitle;
+- (nullable NSString *)documentTitle;
 
-- (NSString *)documentIdentifier;
+/// May be unavailable after the document is released.
+- (nullable NSString *)documentIdentifier;
 
 - (nullable NSURL *)documentFileURL;
 
-- (BOOL)updatePreviewVideoURL:(NSURL *)previewVideoURL error:(NSError **)error;
+/// Returns NO for a missing URL. Pass NULL if the underlying file error is not needed.
+- (BOOL)updatePreviewVideoURL:(nullable NSURL *)previewVideoURL error:(NSError *_Nullable *_Nullable)error;
 
 - (nullable NSString *)previousDocumentIdentifier;
 
@@ -118,12 +122,14 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
  @return The overlay surface, where connections can be displayed above everything in the editor.
  */
-- (DEConnectionsOverlaySurface *)overlayConnectionsSurface;
+/// Unavailable before the editor window has been loaded.
+- (nullable DEConnectionsOverlaySurface *)overlayConnectionsSurface;
 
-@property (nonatomic, readonly) DEAnalyticsWithPatchStatistics *analyticsWithPatchStatistics;
+@property (nullable, nonatomic, readonly) DEAnalyticsWithPatchStatistics *analyticsWithPatchStatistics;
 
-@property (nonatomic, readonly) DEJavascriptPatchRequestManager *javascriptPatchRequestManager;
-@property (nonatomic, readonly) DEShaderPatchRequestManager *shaderPatchRequestManager;
+// Requests are cancelled and their managers are cleared when the document closes.
+@property (nullable, nonatomic, readonly) DEJavascriptPatchRequestManager *javascriptPatchRequestManager;
+@property (nullable, nonatomic, readonly) DEShaderPatchRequestManager *shaderPatchRequestManager;
 
 #pragma mark - Values
 @property (nonatomic, readonly, strong) DEValueFormatter *valueFormatter;
@@ -132,8 +138,9 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 - (void)setValue:(DEValue *)value component:(NSUInteger)component forPort:(DEIdentifier)port;
 - (void)setValue:(DEValue *)value forPort:(DEIdentifier)port onRange:(NSRange)range;
 
-- (DEValue *)valueForPort:(DEPortModel *)port ofPatch:(DEPatchInstance *)patch;
-- (DEValue *)valueForPort:(DEPortModel *)port ofPatch:(DEPatchInstance *)patch component:(NSUInteger)component;
+/// Reads a port value if one is available. Without a patch, patch-specific context is unavailable.
+- (nullable DEValue *)valueForPort:(DEPortModel *)port ofPatch:(nullable DEPatchInstance *)patch;
+- (nullable DEValue *)valueForPort:(DEPortModel *)port ofPatch:(DEPatchInstance *)patch component:(NSUInteger)component;
 
 - (void)setAnchorPoint:(DEValue *)value
              forPortID:(DEIdentifier)portID
@@ -164,8 +171,9 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
 @property (nonatomic, readonly) DEPrototypePauseOverride prototypePauseOverride;
 
-/// `completion` runs on the main queue once the engine applied it.
-- (void)overridePrototypePausing:(DEPrototypePauseOverride)pauseOverride completion:(dispatch_block_t)completion;
+/// If supplied, `completion` runs on the main queue once the engine applied the override.
+- (void)overridePrototypePausing:(DEPrototypePauseOverride)pauseOverride
+                      completion:(nullable dispatch_block_t)completion;
 
 @property (nonatomic, readonly, strong) DEDeviceInfo *device;
 
@@ -197,8 +205,8 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
 #pragma mark - Canvas
 
-// This can be nil if canvas isn't enabled but provides access to certain canvas information/helpers
-- (id<DECanvasInterface>)canvasInterface;
+// Provides access to canvas information and helpers when the canvas is enabled.
+- (nullable id<DECanvasInterface>)canvasInterface;
 
 // Alignments
 - (void)alignLayersWithAlignmentOperation:(DECanvasAlignmentOperation)operation;
@@ -229,7 +237,8 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 // Show patch editor in split screen if it's not already visible.
 - (void)showPatchEditorIfNeeded;
 
-- (void)openPatchGraphSearchWithLayer:(DEPatchInstance *)layer;
+/// Pass nil to search without a layer filter.
+- (void)openPatchGraphSearchWithLayer:(nullable DEPatchInstance *)layer;
 
 #pragma mark - Undo/Redo
 
@@ -242,9 +251,9 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
 #pragma mark - Renderer Bridge
 
-- (DERendererInspector *)rendererInspector;
+- (nullable DERendererInspector *)rendererInspector;
 
-- (DRRenderer *)viewerRenderer;
+- (nullable DRRenderer *)viewerRenderer;
 
 #pragma mark - Patch Manipulation
 
@@ -252,11 +261,12 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 // Otherwise our layer would jump or change when option dragging
 - (BOOL)duplicatePatches:(NSArray<NSNumber *> *)patches;
 
-@property (nonatomic, readonly) DEEditor *editor;
-@property (nonatomic, readonly, weak) DEModelController *modelController;
+// These may be cleared during document teardown.
+@property (nullable, nonatomic, readonly) DEEditor *editor;
+@property (nullable, nonatomic, readonly, weak) DEModelController *modelController;
 
-// This is often used as a property so consumers can easily do [self.editor.currentContainerInsertionModel mutation....]
-@property (nonatomic, readonly) DEInsertionModel *currentContainerInsertionModel;
+/// Unavailable if there is no current container to edit.
+@property (nullable, nonatomic, readonly) DEInsertionModel *currentContainerInsertionModel;
 
 /**
  This can be called to reload this canvas state as part of the current container.
@@ -292,7 +302,10 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 // This will close either the editor or the patch info
 - (void)dismissPatchInfoPopover;
 
-- (void)showMediaPickerForType:(DEResourceType)type window:(NSWindow *)window completion:(void (^)(NSURL *))completion;
+/// `completion`, if supplied, receives nil when cancelled or when there is no window for the sheet.
+- (void)showMediaPickerForType:(DEResourceType)type
+                        window:(nullable NSWindow *)window
+                    completion:(void (^_Nullable)(NSURL *_Nullable pickedURL))completion;
 
 - (BOOL)canEnterPatchGroupInstance:(DEPatchInstance *)patch;
 - (BOOL)canEnterPatchGroupContainer:(DEPatchContainer *)patch;
@@ -311,12 +324,12 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
 - (BOOL)duplicateSelection;
 
-- (void)createComponent:(id)sender;
-- (void)detachComponent:(id)sender;
+- (void)createComponent:(nullable id)sender;
+- (void)detachComponent:(nullable id)sender;
 
 - (void)deleteMainComponents:(NSSet<DEComponent *> *)components
             withConfirmation:(BOOL)withConfirmation
-       withConfirmationBlock:(void (^)())onConfirm
+       withConfirmationBlock:(nullable dispatch_block_t)onConfirm
             priorityRenderer:(nullable DRRenderer *)priorityRenderer;
 
 - (BOOL)hasAssociatedPatchesWithLayer:(DEPatchInstance *)layer;
@@ -365,11 +378,12 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
 - (void)addResourcesFromFiles:(DETypeToFilePathsMap *)filePathsForTypes asLoopPatchAtGraphPoint:(CGPoint)graphPoint;
 
+/// An unresolved resource can have no info or value.
 - (void)resolveProspectiveResource:(DEProspectiveResource *)resource
-                        completion:(void (^)(DEResourceInfo *info, DEValue *value))completion;
+                        completion:(void (^)(DEResourceInfo *_Nullable info, DEValue *_Nullable value))completion;
 
 - (NSArray *)validPastedDataContentTypes;
-- (void)updateResource:(DEProspectiveResource *)resource ports:(NSArray<NSNumber *> *)portIdentifiers;
+- (void)updateResource:(nullable DEProspectiveResource *)resource ports:(NSArray<NSNumber *> *)portIdentifiers;
 - (void)updateResourceWithData:(NSData *)data
                           type:(NSString *)type
                       fileName:(NSString *)fileName
@@ -383,7 +397,7 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
 - (nullable NSWindow *)mainEditorWindow;
 
-- (void)cleanUpPatchGraph:(id)sender;
+- (void)cleanUpPatchGraph:(nullable id)sender;
 
 #pragma mark - Patch Library
 
@@ -408,9 +422,9 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 
  @param layer Identifier of the layer.
  @param scale use 2.0 for retina.
- @return generated image.
+ @return The generated image, or nil if the layer cannot be rendered.
  */
-- (DRImage *)imageFromLayer:(DEIdentifier)layer scale:(CGFloat)scale canvasStateID:(DEIdentifier)canvasStateID;
+- (nullable DRImage *)imageFromLayer:(DEIdentifier)layer scale:(CGFloat)scale canvasStateID:(DEIdentifier)canvasStateID;
 
 #pragma mark - Sharing
 
@@ -422,8 +436,8 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
  */
 - (NSArray<NSString *> *)tagsForSharing;
 
-/// Called to get a zipped copy of the current document.
-- (void)zipDocumentWithCallback:(void (^)(NSURL *zipURL, NSError *zipError))callback;
+/// On success the callback gets a zip URL; on failure it gets an error and no URL.
+- (void)zipDocumentWithCallback:(void (^)(NSURL *_Nullable zipURL, NSError *_Nullable zipError))callback;
 
 #pragma mark - Inspector
 
@@ -433,10 +447,12 @@ static NSString *const DEEditorSurfaceDispatcherResumedUpdatesNotificaton = @"DE
 #pragma mark - Editor Status
 
 - (void)showEditorStatus:(DEEditorStatusHostView *)editorStatus;
-- (void)hideEditorStatus:(DEEditorStatusHostView *)editorStatus;
+- (void)hideEditorStatus:(nullable DEEditorStatusHostView *)editorStatus;
 
 #pragma mark - Split state
 
 @property (nonatomic, readonly, assign) DEEditorSplitState splitState;
 
 @end
+
+NS_ASSUME_NONNULL_END

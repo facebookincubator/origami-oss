@@ -268,7 +268,6 @@ typedef NS_ENUM(NSInteger, DEEditorLastActiveEditor) {
   DEEditorLastActiveEditorPatchGraph,
 };
 
-
 static NSString *const kDERestartTouchBarIdentifier = @"com.facebook.origami.restart";
 static NSString *const kDEInsertLayerTouchBarIdentifier = @"com.facebook.origami.insertlayer";
 static NSString *const kDEPrimaryViewControllerSplitIdentifier = @"primaryViewControllerSplitIdentifier";
@@ -471,7 +470,6 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   // gets applied
   BOOL _allowMutationsWhileUnlinking;
 
-
   id<DELoginNotification> _certificateNotification;
 }
 
@@ -479,7 +477,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
 @synthesize connectionManager = _connectionManager;
 @synthesize wirelessBroadcastState = _wirelessBroadcastState;
 
-- (instancetype)initWithDocument:(DEDocument *)document
+- (nullable instancetype)initWithDocument:(DEDocument *)document
 {
   self = [super initWithNibName:nil bundle:nil];
   if (!self) {
@@ -546,18 +544,16 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
     auto __weak weakEditor = self;
     _shaderPatchRequestManager.backgroundResultHandler =
       ^(DEIdentifier patchIdentifier, DEShaderPatchRequestResult *result) {
-        auto strongEditor = weakEditor;
-        if (!strongEditor || result.error || !result.resultSource) {
+        DEEditor *editor = weakEditor.editor;
+        NSString *source = result.resultSource;
+        if (!editor || result.error || !source) {
           return;
         }
         // Apply the generated shader source to the patch while the popover is closed.
         // compileAndApplySource: re-resolves the patch by identifier and recompiles.
-        [DESKSLShaderPatchEditor compileAndApplySource:result.resultSource
-                                     toPatchIdentifier:patchIdentifier
-                                                editor:strongEditor.editor];
+        [DESKSLShaderPatchEditor compileAndApplySource:source toPatchIdentifier:patchIdentifier editor:editor];
       };
   }
-
 
   _engineBridge = document.engineBridge;
 
@@ -671,7 +667,6 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   _interactionsTableController.delegate = self;
   [hudSurfaces addObject:_interactionsTableController];
 
-
   _assetManagerHUDController = [[DEAssetManagerHUDController alloc] initWithModelController:self.modelController
                                                                                    document:self.document
                                                                                 andDelegate:self];
@@ -699,15 +694,19 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
 }
 
 - (__kindof DEEditorSurfaceViewController *)createSurfaceForClass:(Class)clazz
+                                                           editor:(DEEditor *)editor
+                                                         document:(DEDocument *)document
+                                                  modelController:(DEModelController *)modelController
+                                                   patchBackStack:(DEPatchBackStack *)patchBackStack
 {
   DEEditorSurfaceViewController *surface = [[clazz alloc] initWithEditorInterface:self
-                                                                           editor:self.editor
-                                                                         document:self.document
-                                                                     patchLibrary:self.modelController.patchLibrary
-                                                                     styleLibrary:self.modelController.styleLibrary
-                                                                  resourceManager:self.modelController.resourceManager
+                                                                           editor:editor
+                                                                         document:document
+                                                                     patchLibrary:modelController.patchLibrary
+                                                                     styleLibrary:modelController.styleLibrary
+                                                                  resourceManager:modelController.resourceManager
                                                                    valueFormatter:self.valueFormatter
-                                                                   patchBackStack:self.editor.patchBackStack
+                                                                   patchBackStack:patchBackStack
                                                                    shortcutRouter:self.shortcutRouter
                                                                 portValuesManager:_portValuesManager
                                                                   modelController:self.modelController
@@ -732,6 +731,23 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
 {
   [super viewDidLoad];
 
+  DEEditor *editor = self.editor;
+  DEDocument *document = self.document;
+  DEModelController *modelController = self.modelController;
+  DEPatchBackStack *patchBackStack = editor.patchBackStack;
+  if (!editor || !document || !modelController || !patchBackStack) {
+    return;
+  }
+
+  auto createSurface = ^__kindof DEEditorSurfaceViewController *(Class surfaceClass)
+  {
+    return [self createSurfaceForClass:surfaceClass
+                                editor:editor
+                              document:document
+                       modelController:modelController
+                        patchBackStack:patchBackStack];
+  };
+
   // After setting everything up we can load the patch library and get ready to go
   [self _updatePatchLoadingState];
   [self _updateDevicePickerData];
@@ -748,20 +764,20 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   // - The inspector on the right
 
   // Everything is a child controller of the floating viewer controller so that events bubble to the viewer
-  _floatingViewerController = [self createSurfaceForClass:[DEFloatingViewerController class]];
+  _floatingViewerController = createSurface([DEFloatingViewerController class]);
   _floatingViewerController.view.frame = self.view.bounds;
   _floatingViewerController.view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
 
   // Setup our split view items
   DEPatchPickerController *picker = [self layerPickerController];
-  _patchEditorController = [self createSurfaceForClass:[DEPatchEditorViewController class]];
+  _patchEditorController = createSurface([DEPatchEditorViewController class]);
   _patchEditorController.patchPickerController = picker;
   _patchEditorController.invertedZoomDirection = DEPreferences.invertZoomDirection;
   picker.graphDelegate = _patchEditorController;
   picker.additionalSectionDelegate = _patchEditorController;
 
   // Make a vertical split for canvas
-  _canvasController = [self createSurfaceForClass:[DECanvasController class]];
+  _canvasController = createSurface([DECanvasController class]);
   _canvasController.invertedZoomDirection = DEPreferences.invertZoomDirection;
 
   DESplitViewItem *canvasSplitViewItem =
@@ -826,7 +842,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   _floatingViewerController.delegate = self;
 
   // Create our inspector controller(s)
-  _inspectorViewController = [self createSurfaceForClass:DEInspectorViewController.class];
+  _inspectorViewController = createSurface(DEInspectorViewController.class);
   NSViewController *inspectorRootVC = _inspectorViewController;
   NSSplitViewItem *inspectorItem = [NSSplitViewItem inspectorWithViewController:inspectorRootVC];
   inspectorItem.allowsFullHeightLayout = YES;
@@ -834,19 +850,18 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   inspectorItem.maximumThickness = 400;
 
   // Configure all our horizontal split items
-  _layerListViewController =
-    (DELayerListViewController *)[self createSurfaceForClass:[DELayerListViewController class]];
+  _layerListViewController = (DELayerListViewController *)createSurface([DELayerListViewController class]);
   _layerListViewController.nextResponder = _canvasController;
   _layerListViewController.upgradeController = _upgradeController;
 
-  _componentListViewController = [[DEComponentListViewController alloc] initWithEditor:self.editor
+  _componentListViewController = [[DEComponentListViewController alloc] initWithEditor:editor
                                                                        editorInterface:self
                                                                         shortcutRouter:self.shortcutRouter
                                                               layerContextMenuDelegate:_layerListViewController
                                                                     layerSearchManager:_layerSearchManager];
   _componentListViewController.nextResponder = _layerListViewController;
 
-  _layerSearchViewController = [self createSurfaceForClass:[DELayerSearchViewController class]];
+  _layerSearchViewController = createSurface([DELayerSearchViewController class]);
 
   _systemInfoViewController = [DESystemInfoViewController new];
   if (_modelController.systemInfoModel != nil) {
@@ -947,7 +962,8 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   [self _currentContainerChanged:_editor.currentContainer from:nil diff:nil];
 
   // Restore editor state for the document. Needs to happen right after we load the root.
-  [self _loadFromEditorState:_document.editorState];
+  DEDocumentEditorState *const editorState = _document.editorState ?: [DEDocumentEditorState newWithDocument:_document];
+  [self _loadFromEditorState:editorState];
 
   // NB: This needs to run when DVFloatingViewController.viewerController is not nil
   // _loadFromEditorState should ensure that DVFloatingViewController.viewerController is not nil
@@ -956,10 +972,9 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   // Now that the split view has been restored to the correct position, register for changes
   [_canvasPatchSplitViewController addDivideObserver:self forDividerAtIndex:1];
 
+  NSArray<NSString *> *const expandedSections = editorState.expandedSectionIdentifiers;
   _layerListAndVariablesInspectorViewController.expandedSectionIdentifiers =
-    ((_document.editorState.expandedSectionIdentifiers.count != 0)
-       ? [NSSet setWithArray:_document.editorState.expandedSectionIdentifiers]
-       : nil);
+    expandedSections.count != 0 ? [NSSet setWithArray:expandedSections] : nil;
 
   // Preload style library with serialised data
   DESharedPatchLoader *patchLoader = [DESharedPatchLoader sharedLoader];
@@ -999,7 +1014,9 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   _generatedPreviewImageTimer = nil;
 
   // Update editor state with current state for document so it will be persisted.
-  [self _saveToEditorState:_document.editorState];
+  if (DEDocumentEditorState *const editorState = _document.editorState) {
+    [self _saveToEditorState:editorState];
+  }
 
   [_modelController removeModelObserver:self];
   [_modelController invalidate];
@@ -1096,7 +1113,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
                                                     userInfo:nil];
 }
 
-- (NSResponder *)firstResponderWillChange:(NSResponder *)responder
+- (nullable NSResponder *)firstResponderWillChange:(nullable NSResponder *)responder
 {
   if (!responder) {
     // Either return our last responder or canvas. If no canvas controller we just default to patch editor
@@ -1515,7 +1532,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
 
 #pragma mark - Helper Properties
 
-- (NSString *)documentTitle
+- (nullable NSString *)documentTitle
 {
   return _document.displayName ?: _document.fileURL.lastPathComponent ?: _device.displayName;
 }
@@ -1525,12 +1542,12 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   return _document.fileURL;
 }
 
-- (BOOL)updatePreviewVideoURL:(NSURL *)previewVideoURL error:(NSError **)error
+- (BOOL)updatePreviewVideoURL:(nullable NSURL *)previewVideoURL error:(NSError *_Nullable *_Nullable)error
 {
   return [_document updatePreviewVideoURL:previewVideoURL error:error];
 }
 
-- (NSString *)documentIdentifier
+- (nullable NSString *)documentIdentifier
 {
   return _document.identifier;
 }
@@ -1550,12 +1567,12 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   return [DEDocumentEditorState newWithDocument:_document];
 }
 
-- (DEConnectionsOverlaySurface *)overlayConnectionsSurface
+- (nullable DEConnectionsOverlaySurface *)overlayConnectionsSurface
 {
   return self.editorWindowController.overlayConnectionsSurface;
 }
 
-- (DEAnalyticsWithPatchStatistics *)analyticsWithPatchStatistics
+- (nullable DEAnalyticsWithPatchStatistics *)analyticsWithPatchStatistics
 {
   return self.document.analyticsWithPatchStatistics;
 }
@@ -1711,7 +1728,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   }
 }
 
-- (void)hideEditorStatus:(DEEditorStatusHostView *)editorStatus
+- (void)hideEditorStatus:(nullable DEEditorStatusHostView *)editorStatus
 {
   if (_editorStatusCurrent == editorStatus) {
     [CATransaction begin];
@@ -1810,8 +1827,9 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   else if (action == @selector(createComponent:)) {
     return [self canEditCurrentContainer];
   } else if (action == @selector(detachComponent:)) {
-    return [self.focus selectionCanDetachComponentsInCurrentContainer:self.currentContainer
-                                                   currentComposition:self.modelController.composition];
+    DEComposition *const composition = self.modelController.composition;
+    return composition &&
+      [self.focus selectionCanDetachComponentsInCurrentContainer:self.currentContainer currentComposition:composition];
   } else if (action == @selector(checkForComponentUpdates:)) {
     return (!_awaitingDocumentLoading && !_awaitingPatchLibraryLoading);
   }
@@ -2098,11 +2116,18 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
              onLayerID:(DEIdentifier)layerID
         updatePosition:(BOOL)shouldUpdatePosition
 {
+  DERendererInspector *rendererInspector = self.rendererInspector;
+  if (!rendererInspector) {
+    // We can still set the anchor, but need a rendered layer to compensate its position.
+    [self setValue:value forPort:portID];
+    return;
+  }
+
   DEAnchorPortValueSetter *setter = [DEAnchorPortValueSetter setterWithAnchorValue:value
                                                                              layer:layerID
                                                                   currentContainer:self.currentContainer
                                                                         screenSize:self.device.screenSize
-                                                                 rendererInspector:self.rendererInspector
+                                                                 rendererInspector:rendererInspector
                                                                     updatePosition:shouldUpdatePosition];
 
   [self setValue:setter.anchorValue forPort:portID];
@@ -2137,7 +2162,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   return [_portValuesManager readValueForPort:port ofPatch:patch];
 }
 
-- (DEValue *)valueForPort:(DEPortModel *)port ofPatch:(DEPatchInstance *)patch component:(NSUInteger)component
+- (nullable DEValue *)valueForPort:(DEPortModel *)port ofPatch:(DEPatchInstance *)patch component:(NSUInteger)component
 {
   return [_portValuesManager readValueForPort:port ofPatch:patch component:component];
 }
@@ -2522,7 +2547,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   }
 }
 
-- (id<DECanvasInterface>)canvasInterface
+- (nullable id<DECanvasInterface>)canvasInterface
 {
   return _canvasController;
 }
@@ -2692,12 +2717,12 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
 
 #pragma mark - Renderer Bridge
 
-- (DERendererInspector *)rendererInspector
+- (nullable DERendererInspector *)rendererInspector
 {
   return _canvasController.activeRenderStateInfo;
 }
 
-- (DRRenderer *)viewerRenderer
+- (nullable DRRenderer *)viewerRenderer
 {
   return _floatingViewerController.viewerController.renderer;
 }
@@ -2736,7 +2761,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   return !([patch isLayerBindingOrCombiner] || [patch.prototype isEqualToString:DEPatchPrototypeLayerOutput]);
 }
 
-- (DEInsertionModel *)currentContainerInsertionModel
+- (nullable DEInsertionModel *)currentContainerInsertionModel
 {
   return [_editor currentContainerInsertionModel];
 }
@@ -2871,8 +2896,8 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
                                                                       relinkedPatches:&relinkedPatches];
   [_editor insertInsertionModel:im];
 
-  if (relinkedPatches.count) {
-    [self trackRelinkComponent:relinkedPatches.lastObject];
+  if (DEPatchInstance *relinkedPatch = relinkedPatches.lastObject) {
+    [self trackRelinkComponent:relinkedPatch];
   }
 }
 
@@ -2924,8 +2949,9 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   [self _reloadLogTables];
 
   // Update our observed loop values if they've changed
-  if (![_observedLoopValues isEqualToDictionary:_modelController.fullLoopValues]) {
-    _observedLoopValues = _modelController.fullLoopValues;
+  NSDictionary<NSNumber *, NSArray<DEValue *> *> *const loopValues = modelController.fullLoopValues;
+  if (_observedLoopValues != loopValues && ![_observedLoopValues isEqual:loopValues]) {
+    _observedLoopValues = loopValues;
     [_editorSurfaceDispatcher
       notifySurfaces:^(__kindof DEEditorSurfaceViewController *_Nonnull controller) {
         controller.observedLoopValues = self->_observedLoopValues;
@@ -2934,8 +2960,9 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   }
 
   // Update evaluation times
-  if (![_evaluationTimes isEqualToDictionary:_modelController.evaluationTimes]) {
-    _evaluationTimes = _modelController.evaluationTimes;
+  DIdentifierDictionary<NSNumber *> *const evaluationTimes = modelController.evaluationTimes;
+  if (_evaluationTimes != evaluationTimes && ![_evaluationTimes isEqual:evaluationTimes]) {
+    _evaluationTimes = evaluationTimes;
     [_editorSurfaceDispatcher
       notifySurfaces:^(__kindof DEEditorSurfaceViewController *_Nonnull controller) {
         controller.evaluationTimes = self->_evaluationTimes;
@@ -3012,8 +3039,8 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
 
 - (void)_setSystemInfoInSidebar:(DEModelController *)modelController
 {
-  if (_modelController.systemInfoModel != nil) {
-    [_systemInfoViewController setSystemInfo:_modelController.systemInfoModel];
+  if (DEComponentPublishingSystemInfoModel *const systemInfo = modelController.systemInfoModel) {
+    [_systemInfoViewController setSystemInfo:systemInfo];
     // refresh the sectioned view controller
     [self _updateSectionedViewControllers];
   }
@@ -3647,10 +3674,10 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   return [self.focus selectionCanCreateComponentInCurrentContainer:self.currentContainer];
 }
 
-- (IBAction)createComponent:(id)sender
+- (IBAction)createComponent:(nullable id)sender
 {
   NSString *proposedName =
-    [self.modelController.composition proposedComponentNameWithSelection:self.editor.focus.selectedPatches
+    [self.modelController.composition proposedComponentNameWithSelection:self.editor.focus.selectedPatches ?: @[]
                                                              onContainer:self.currentContainer.identifier];
 
   DEComponentNameDialogController *dialogController =
@@ -3704,7 +3731,7 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   return patchIds.count != 0;
 }
 
-- (void)openPatchGraphSearchWithLayer:(DEPatchInstance *)layer
+- (void)openPatchGraphSearchWithLayer:(nullable DEPatchInstance *)layer
 {
   [self.patchEditorController.patchEditorView openPatchGraphSearchWithLayer:layer];
 }
@@ -4407,7 +4434,12 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
 
 - (void)semaphoreWriter:(void (^)(DESemaphoreWriter *writer))callback
 {
-  DESemaphoreWriter *writer = [[DESemaphoreWriter alloc] initWithComposition:self.modelController.composition
+  DEComposition *const composition = self.modelController.composition;
+  if (!composition) {
+    callback(nil);
+    return;
+  }
+  DESemaphoreWriter *writer = [[DESemaphoreWriter alloc] initWithComposition:composition
                                                                   portValues:_portValuesManager.portValues
                                                                 engineBridge:self.engineBridge
                                                             canvasController:_canvasController
@@ -4789,7 +4821,7 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
   [self resolveProspectiveResource:prospectiveResource
                         completion:^(DEResourceInfo *info, DEValue *value) {
                           auto strongSelf = weakSelf;
-                          if (!strongSelf) {
+                          if (!strongSelf || !info || !value) {
                             return;
                           }
 
@@ -4833,7 +4865,7 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
   [self resolveProspectiveResource:prospectiveResource
                         completion:^(DEResourceInfo *info, DEValue *value) {
                           auto strongSelf = weakSelf;
-                          if (!strongSelf) {
+                          if (!strongSelf || !info || !value) {
                             return;
                           }
 
@@ -5215,21 +5247,23 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
 }
 
 - (void)resolveProspectiveResource:(DEProspectiveResource *)resource
-                        completion:(void (^)(DEResourceInfo *info, DEValue *value))completion
+                        completion:(void (^)(DEResourceInfo *_Nullable info, DEValue *_Nullable value))completion
 {
   [self _resolveProspectiveResources:@[ resource ]
                           completion:^(NSArray<DEResourceInfo *> *processedResources,
                                        NSDictionary<NSNumber *, DEValue *> *valuesByOpaque,
                                        NSArray<DEProspectiveResource *> *failures) {
                             DEResourceInfo *info = processedResources.firstObject;
-                            completion(info, valuesByOpaque[@(info.opaque)]);
+                            completion(info, info ? valuesByOpaque[@(info.opaque)] : nil);
                           }];
 }
 
 #pragma mark - Updating Resources
 
-- (void)updateResource:(DEProspectiveResource *)resource ports:(NSArray<NSNumber *> *)portIdentifiers
+- (void)updateResource:(nullable DEProspectiveResource *)prospectiveResource
+                 ports:(NSArray<NSNumber *> *)portIdentifiers
 {
+  DEProspectiveResource *resource = prospectiveResource;
   if (!resource) {
     return;
   }
@@ -5400,15 +5434,25 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
 }
 
 /// Called to get a zipped copy of the current document.
-- (void)zipDocumentWithCallback:(void (^)(NSURL *zipURL, NSError *zipError))callback
+- (void)zipDocumentWithCallback:(void (^)(NSURL *_Nullable zipURL, NSError *_Nullable zipError))callback
 {
   [self.document zipDocumentWithCallback:callback];
 }
 
 #pragma mark - DEExternalMediaCoordinator
 
-- (void)showMediaPickerForType:(DEResourceType)type window:(NSWindow *)window completion:(void (^)(NSURL *))completion
+- (void)showMediaPickerForType:(DEResourceType)type
+                        window:(nullable NSWindow *)window
+                    completion:(void (^_Nullable)(NSURL *_Nullable pickedURL))completion
 {
+  NSWindow *sheetWindow = window;
+  if (!sheetWindow) {
+    if (completion) {
+      completion(nil);
+    }
+    return;
+  }
+
   NSOpenPanel *openPanel = [NSOpenPanel openPanel];
   openPanel.canChooseFiles = YES;
 
@@ -5448,7 +5492,7 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
     patchInfoPopover.behavior = NSPopoverBehaviorApplicationDefined;
   }
 
-  [openPanel beginSheetModalForWindow:window
+  [openPanel beginSheetModalForWindow:sheetWindow
                     completionHandler:^(NSInteger result) {
                       if (patchInfoPopoverShown) {
                         patchInfoPopover.behavior = behavior;
@@ -5535,9 +5579,11 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
   [_patchUpgradeReviewViewController dismissEditorStatus];
   [self dismissPatchInfoPopover];
 
-  [[DEFalcoAnalytics sharedAnalytics] logDocumentUndo:self.documentIdentifier
-                                  previousPrototypeId:self.previousDocumentIdentifier
-                                       pixelcloudCode:self.pixelcloudShortCode];
+  if (NSString *documentIdentifier = self.documentIdentifier) {
+    [[DEFalcoAnalytics sharedAnalytics] logDocumentUndo:documentIdentifier
+                                    previousPrototypeId:self.previousDocumentIdentifier
+                                         pixelcloudCode:self.pixelcloudShortCode];
+  }
 
   [_editorSurfaceDispatcher
     notifySurfaces:^(__kindof DEEditorSurfaceViewController *_Nonnull controller) {
@@ -5565,9 +5611,11 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
   _isAboutToPerformUndoRedoOperation = YES;
   [self dismissPatchInfoPopover];
 
-  [[DEFalcoAnalytics sharedAnalytics] logDocumentRedo:self.documentIdentifier
-                                  previousPrototypeId:self.previousDocumentIdentifier
-                                       pixelcloudCode:self.pixelcloudShortCode];
+  if (NSString *documentIdentifier = self.documentIdentifier) {
+    [[DEFalcoAnalytics sharedAnalytics] logDocumentRedo:documentIdentifier
+                                    previousPrototypeId:self.previousDocumentIdentifier
+                                         pixelcloudCode:self.pixelcloudShortCode];
+  }
 
   [_editorSurfaceDispatcher
     notifySurfaces:^(__kindof DEEditorSurfaceViewController *_Nonnull controller) {
@@ -5614,14 +5662,14 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
 
 #pragma mark - Image Export
 
-- (DRImage *)imageFromLayer:(DEIdentifier)layer scale:(CGFloat)scale canvasStateID:(DEIdentifier)canvasStateID
+- (nullable DRImage *)imageFromLayer:(DEIdentifier)layer scale:(CGFloat)scale canvasStateID:(DEIdentifier)canvasStateID
 {
   return [_canvasController imageFromLayer:layer scale:scale canvasStateID:canvasStateID];
 }
 
 #pragma mark - Patch Layout
 
-- (IBAction)cleanUpPatchGraph:(id)sender
+- (IBAction)cleanUpPatchGraph:(nullable id)sender
 {
   DEPatchEditorView *patchEditorView = self.patchEditorController.patchEditorView;
   NSMutableArray<NSNumber *> *patchesInCurrentContainer = [NSMutableArray new];
@@ -5928,9 +5976,11 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
                                registerLibraryMainAndOverrideInstanceValues:libraryMain
                                                                      system:nil
                                                                      source:source];
-                             [weakSelf.modelController
-                               deleteMainComponentByReplacingInstancesWithNewComponent:main.externalComponent
-                                                                 mainComponentToDelete:oldPrototype];
+                             if (DEExternalComponent *const external = main.externalComponent) {
+                               [weakSelf.modelController
+                                 deleteMainComponentByReplacingInstancesWithNewComponent:external
+                                                                   mainComponentToDelete:oldPrototype];
+                             }
                            }
                          }
                        }
@@ -5944,8 +5994,10 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
       [[DEPatchLibraryMain alloc] initWithSystemComponent:exportedModel
                                                fromSource:[[DESharedPatchLibrary sharedLibrary] userSource]];
     [self.modelController.patchLibrary registerLibraryMain:libraryMain system:nil];
-    [self.modelController deleteMainComponentByReplacingInstancesWithNewComponent:libraryMain.externalComponent
-                                                            mainComponentToDelete:oldPrototype];
+    if (DEExternalComponent *const external = libraryMain.externalComponent) {
+      [self.modelController deleteMainComponentByReplacingInstancesWithNewComponent:external
+                                                              mainComponentToDelete:oldPrototype];
+    }
   }
 }
 
@@ -6037,7 +6089,8 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
   return _prototypePauseOverride;
 }
 
-- (void)overridePrototypePausing:(DEPrototypePauseOverride)pauseOverride completion:(dispatch_block_t)completion
+- (void)overridePrototypePausing:(DEPrototypePauseOverride)pauseOverride
+                      completion:(nullable dispatch_block_t)completion
 {
   _prototypePauseOverride = pauseOverride;
   [self _updatePausedStateWithCompletion:completion];
@@ -6274,7 +6327,6 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
     return;
   }
 
-
   // If we got this far, then we want to auto-connect to the device.
 
   if (!_floatingViewerController.viewerController) {
@@ -6390,7 +6442,6 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
                            if (!strongSelf2) {
                              return;
                            }
-
                          }];
      }];
 }
@@ -6756,7 +6807,7 @@ static DEValue *_Nullable _parentSizeForInstanceInsertion(const DELibraryInstanc
   auto __weak weakSelf = self;
   [self
     showMediaPickerForType:type
-                    window:[NSApp mainWindow]
+                    window:NSApp.mainWindow
                 completion:^(NSURL *pickedURL) {
                   auto strongSelf = weakSelf;
                   if (!strongSelf) {
@@ -6917,7 +6968,9 @@ static DEValue *_Nullable _parentSizeForInstanceInsertion(const DELibraryInstanc
 {
   DEEditorFocus *focus = self.focus;
   [self semaphoreWriter:^(DESemaphoreWriter *writer) {
-    [DESemaphoreDebug copySemaphoreToPasteboardForFocus:focus withSemaphoreWriter:writer];
+    if (writer) {
+      [DESemaphoreDebug copySemaphoreToPasteboardForFocus:focus withSemaphoreWriter:writer];
+    }
   }];
 }
 
@@ -7012,8 +7065,12 @@ NS_INLINE void DECopyIdentifier(DEIdentifier identifier)
 
 - (IBAction)rasterizeLayersInComposition:(id)sender
 {
+  DEComposition *const composition = self.modelController.composition;
+  if (!composition) {
+    return;
+  }
   DERasterizeLayerFinder *finder = [[DERasterizeLayerFinder alloc]
-    initWithComposition:self.modelController.composition
+    initWithComposition:composition
           resourceBlock:^DEResourceInfo *_Nullable(const DEIdentifier opaque) {
             return [self->_modelController.resourceManager resourceInfoForOpaque:opaque];
           }
@@ -7109,7 +7166,6 @@ NS_INLINE void DECopyIdentifier(DEIdentifier identifier)
   DEPatchModel *restored = [self.currentContainer modelByRestoringInvalidLayerHierarchy];
   [_editor insertInsertionModel:[self.currentContainerInsertionModel insertionModelWithPatch:restored]];
 }
-
 
 #pragma mark - DELoginObserver
 
@@ -7488,7 +7544,7 @@ NS_INLINE void DECopyIdentifier(DEIdentifier identifier)
   editorState.viewerWindowShown = [self isViewerOpen];
 }
 
-- (IBAction)detachComponent:(id)sender
+- (IBAction)detachComponent:(nullable id)sender
 {
   DEInsertionModel *result = self.currentContainerInsertionModel;
 
@@ -7527,7 +7583,7 @@ NS_INLINE void DECopyIdentifier(DEIdentifier identifier)
 
 - (void)deleteMainComponents:(NSSet<DEComponent *> *)components
             withConfirmation:(BOOL)withConfirmation
-       withConfirmationBlock:(void (^)())onConfirm
+       withConfirmationBlock:(nullable dispatch_block_t)onConfirm
             priorityRenderer:(nullable DRRenderer *)priorityRenderer
 {
   const auto *const instanceCounts = [self.modelController.composition countInstancesOfMainComponents:components];
@@ -7687,7 +7743,6 @@ NS_INLINE void DECopyIdentifier(DEIdentifier identifier)
 - (void)saveToDeviceShareDestinationProvider:(DESaveToDeviceShareDestinationProvider *)provider
                         didSaveToDestination:(DEShareDestination *)destination
 {
-
   [self shareToDevice:destination];
 }
 

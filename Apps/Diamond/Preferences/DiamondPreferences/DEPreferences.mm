@@ -26,7 +26,7 @@
   return self.allPreferencesByKey.allValues;
 }
 
-+ (DEPreference *)preferenceForKey:(NSString *)key
++ (nullable DEPreference *)preferenceForKey:(NSString *)key
 {
   return self.allPreferencesByKey[key];
 }

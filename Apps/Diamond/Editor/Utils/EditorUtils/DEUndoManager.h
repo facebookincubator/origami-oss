@@ -20,6 +20,8 @@
 #import <Model/DEValue.h>
 #import <Utils/DDefines.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 D_EXTERN NSString *const kDEUndoGroupIdentifierCanvasAlignLayers;
 D_EXTERN NSString *const kDEUndoGroupIdentifierCanvasArtboardDragging;
 D_EXTERN NSString *const kDEUndoGroupIdentifierCanvasEditorData;
@@ -37,8 +39,6 @@ D_EXTERN NSString *const kDEUndoGroupIdentifierScrubbing;
 D_EXTERN NSString *const kDEUndoGroupIdentifierToggleHitAreaSetupMode;
 D_EXTERN NSString *const kDEUndoGroupIdentifierUpgrade;
 D_EXTERN NSString *const kDEUndoGroupInternalJSUpdate;
-
-NS_ASSUME_NONNULL_BEGIN
 
 @class DDocumentColors;
 @class DECoalescedUndoInfo;

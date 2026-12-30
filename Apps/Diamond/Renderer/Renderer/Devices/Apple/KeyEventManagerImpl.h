@@ -32,13 +32,13 @@ class KeyEventManagerImpl final : public IKeyEventManager {
 public:
   explicit KeyEventManagerImpl();
   std::optional<std::vector<std::string>> dequeueNextKeysDown() override;
-  void onPressBegan(NSSet<UIPress *> *presses);
-  void onPressEnded(NSSet<UIPress *> *presses);
+  void onPressBegan(NSSet<UIPress *> *_Nonnull presses);
+  void onPressEnded(NSSet<UIPress *> *_Nonnull presses);
   bool isHardwareBackButtonPressed() const override;
 
 private:
-  NSString *keyStringForPress(UIPress *const press);
-  NSMutableArray<NSString *> *_queue;
+  NSString *_Nullable keyStringForPress(UIPress *_Nonnull const press);
+  NSMutableArray<NSString *> *_Nonnull _queue;
   std::map<UIKeyboardHIDUsage, NSString *> _keyCodeToUnicharMap = {
     {UIKeyboardHIDUsageKeyboardDeleteOrBackspace, @"\u007f"},
     {UIKeyboardHIDUsageKeyboardRightArrow, @"\uF703"},

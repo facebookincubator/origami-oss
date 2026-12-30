@@ -25,8 +25,8 @@ typedef NS_ENUM(NSUInteger, DEPreferenceDisplayStyle) {
   DEPreferenceDisplayStyleRadio, // Will display a radio list.
 };
 
-typedef void (^DESetPreferenceValueBlock)(id value);
-typedef NSString * (^DETitleOptionsBlock)(id option);
+typedef void (^DESetPreferenceValueBlock)(id _Nullable value);
+typedef NSString *_Nonnull (^DETitleOptionsBlock)(id _Nonnull option);
 
 NS_ASSUME_NONNULL_BEGIN
 

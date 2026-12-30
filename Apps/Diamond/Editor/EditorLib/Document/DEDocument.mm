@@ -121,7 +121,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 
 // Designated initializer. Creates anything shared between empty and existing documents (that doesn't wait until -makeWindowControllers)
 // WARNING: This can happen on a background thread or main, depending on the whims of NSDocument
-- (instancetype)init
+- (instancetype _Null_unspecified)init
 {
   self = [super init]; // docs: can't return nil
   _isRestoring = NO;
@@ -154,7 +154,9 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
   // Create our engine bridge and our model controller
   _engineBridge = [DEEngineBridge newForExecution];
   [_engineBridge setResourceCachePath:_cacheDirectory completion:nullptr];
-  [_engineBridge setDeviceInfo:_initialDevice completion:nullptr];
+  if (DEDeviceInfo *const initialDevice = _initialDevice) {
+    [_engineBridge setDeviceInfo:initialDevice completion:nullptr];
+  }
 
   // Sync the frame rate of our display link to the engine.
   {
@@ -212,32 +214,32 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
   return self;
 }
 
-- (NSString *)identifier
+- (nullable NSString *)identifier
 {
   return [_metadata identifier];
 }
 
-- (NSString *)previousIdentifier
+- (nullable NSString *)previousIdentifier
 {
   return [_metadata previousIdentifier];
 }
 
-- (NSString *)prefilledPixelcloudCode
+- (nullable NSString *)prefilledPixelcloudCode
 {
   return [self pixelcloudCode] ?: [DEPixelcloudPreferences shortCodeForFileIdentifier:_metadata.previousIdentifier];
 }
 
-- (NSString *)pixelcloudCode
+- (nullable NSString *)pixelcloudCode
 {
   return [DEPixelcloudPreferences shortCodeForFileIdentifier:self.identifier];
 }
 
-- (NSDate *)fileCreationDate
+- (nullable NSDate *)fileCreationDate
 {
   return [_metadata fileCreateDate];
 }
 
-- (void)setInitialDevice:(DEDeviceInfo *)initialDevice
+- (void)setInitialDevice:(nullable DEDeviceInfo *)initialDevice
 {
   DSetterReturnIfEqualPointers_DOES_NOT_CHECK_OBJECT_EQUALITY_AND_SHOULD_RARELY_BE_USED(_initialDevice, initialDevice);
   _initialDevice = initialDevice;
@@ -246,7 +248,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
   [_modelController setDevice:initialDevice];
 }
 
-- (void)setInitialDeviceColor:(NSString *)deviceColor
+- (void)setInitialDeviceColor:(nullable NSString *)deviceColor
 {
   DSetterReturnIfEqualPointers_DOES_NOT_CHECK_OBJECT_EQUALITY_AND_SHOULD_RARELY_BE_USED(_initialDeviceColor,
                                                                                         deviceColor);
@@ -256,14 +258,14 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 
 #pragma mark - Document Info
 
-- (void)setInfoModel:(DDocumentInfoModel *)infoModel
+- (void)setInfoModel:(nullable DDocumentInfoModel *)infoModel
 {
   DSetterReturnIfEqualPointers_DOES_NOT_CHECK_OBJECT_EQUALITY_AND_SHOULD_RARELY_BE_USED(_infoModel, infoModel);
   _infoModel = [infoModel copy];
   [self updateChangeCount:NSChangeDone];
 }
 
-- (void)updateGeneratedPreviewImage:(DImage *)previewImage autosave:(BOOL)autosave
+- (void)updateGeneratedPreviewImage:(nullable DImage *)previewImage autosave:(BOOL)autosave
 {
   if (!previewImage) {
     return;
@@ -277,15 +279,22 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 
   _infoModel = [[infoModel modelWithGeneratedPreviewImage:previewImage] copy];
 
-  if (!autosave || !self.fileURL || !self.fileType) {
+  NSURL *const fileURL = self.fileURL;
+  NSString *const fileType = self.fileType;
+  if (!autosave || !fileURL || !fileType) {
     return;
   }
 
-  [self saveToURL:self.fileURL ofType:self.fileType forSaveOperation:NSAutosaveInPlaceOperation completionHandler:nil];
+  [self saveToURL:fileURL
+               ofType:fileType
+     forSaveOperation:NSAutosaveInPlaceOperation
+    completionHandler:^(__unused NSError *_Nullable error) {
+    }];
 }
 
-- (BOOL)updatePreviewVideoURL:(NSURL *)previewVideoURL error:(NSError **)error
+- (BOOL)updatePreviewVideoURL:(nullable NSURL *)url error:(NSError *_Nullable *_Nullable)error
 {
+  NSURL *previewVideoURL = url;
   if (!previewVideoURL) {
     return NO;
   }
@@ -641,7 +650,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
   [_modelController loadFromSerializedRepresentation:serialized
                                         documentType:type
                                          instanceKey:_quickPerformanceLoggerInstanceKey
-                                      withCompletion:^(DEFileMetadata *fileMetadata,
+                                      withCompletion:^(DEFileMetadata *_Nullable fileMetadata,
                                                        NSArray<NSError *> *_Nullable warnings,
                                                        NSError *_Nullable error) {
                                         DECReportMustFixIfNotMainThread();
@@ -658,8 +667,8 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
                                             _onLoadSerializedRepresentationCompleteWithFileMetadata:fileMetadata
                                                                                            warnings:warnings
                                                                                               error:error];
-                                          if (strongSelf.readingCompletion) {
-                                            strongSelf.readingCompletion(strongSelf);
+                                          if (DEDocumentReadingCompletion completion = strongSelf.readingCompletion) {
+                                            completion(strongSelf);
                                             strongSelf.readingCompletion = nil;
                                           }
                                         }
@@ -667,7 +676,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
   return YES;
 }
 
-- (NSDate *)dateAdded
+- (nullable NSDate *)dateAdded
 {
   NSDate *rslt = nil;
   MDItemRef inspectedRef = nil;
@@ -885,7 +894,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
   return _readBundleFileURL ?: self.fileURL;
 }
 
-- (void)zipDocumentWithCallback:(void (^)(NSURL *zipURL, NSError *zipError))callback
+- (void)zipDocumentWithCallback:(void (^_Nonnull)(NSURL *_Nullable zipURL, NSError *_Nullable zipError))callback
 {
   // Save the composition to the temporary directory, since we don't know if the current one is
   // saved at all or has the latest changes.
@@ -1038,7 +1047,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
 
 #pragma mark - System information loading
 
-- (DEComponentPublishingSystemInfoModel *)_convertDocumentSystemInfoModel
+- (nullable DEComponentPublishingSystemInfoModel *)_convertDocumentSystemInfoModel
 {
   if (_documentSystemInfoModel) {
     NSError *error = nil;
@@ -1054,7 +1063,7 @@ static std::atomic<int32_t> globalInstanceKeyCounter(1);
   return nil;
 }
 
-- (NSSet<NSNumber *> *)_getDocumentSystemInfoModelComponents
+- (nullable NSSet<NSNumber *> *)_getDocumentSystemInfoModelComponents
 {
   if (_documentSystemInfoModel) {
     NSArray *systemInformationComponentsJSON =

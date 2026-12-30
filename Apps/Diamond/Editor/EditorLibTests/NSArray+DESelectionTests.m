@@ -189,6 +189,31 @@
                  withModifierFlags:modifierFlags];
 }
 
+- (void)testContiguousShiftSelectingNothingWithNoOldSelection
+{
+  [self _assertContiguousSelecting:nil
+                 previousSelection:@[]
+                 expectedSelection:@[]
+                 withModifierFlags:NSEventModifierFlagShift];
+}
+
+- (void)testUnorderedSelectingNothingWithModifierKeepsSelection
+{
+  NSArray<NSNumber *> *selection = @[ @1 ];
+  NSArray *withShift = [selection de_modifiedUnorderedSelectionBySelecting:nil
+                                                         afterOldSelection:selection
+                                                         overrideSelection:NO
+                                                         withModifierFlags:NSEventModifierFlagShift
+                                                             ignoreCommand:YES];
+  NSArray *withCommand = [selection de_modifiedUnorderedSelectionBySelecting:nil
+                                                           afterOldSelection:selection
+                                                           overrideSelection:NO
+                                                           withModifierFlags:NSEventModifierFlagCommand
+                                                               ignoreCommand:NO];
+  XCTAssertEqualObjects(withShift, selection);
+  XCTAssertEqualObjects(withCommand, selection);
+}
+
 #pragma mark - Drag Tests
 
 - (void)testDragSimpleSelection

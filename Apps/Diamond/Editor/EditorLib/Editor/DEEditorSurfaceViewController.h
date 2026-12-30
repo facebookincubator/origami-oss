@@ -20,6 +20,8 @@
 #import <EditorLib/DEEditorFocus+Selection.h>
 #import <Utils/DDefines.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 typedef NSDictionary<NSNumber *, NSArray<DEValue *> *> LoopValues;
 
 @class DECanvasStateModel;
@@ -87,12 +89,12 @@ D_INIT_WITH_NIB_NAME_UNAVAILABLE
 
 #pragma mark - Editor Properties
 
-// Will be set automatically but allows controllers to easily read these properties
-@property (nonatomic, readonly, weak) id<DEEditorControllerInterface> editorInterface;
-@property (nonatomic, readonly, weak) DEDocument *document;
+// The weak references can disappear when the owning editor or document is torn down.
+@property (nullable, nonatomic, readonly, weak) id<DEEditorControllerInterface> editorInterface;
+@property (nullable, nonatomic, readonly, weak) DEDocument *document;
+@property (nullable, nonatomic, readonly, weak) DEModelController *modelController;
 
 @property (nonatomic, readonly, strong) DEEditor *editor;
-@property (nonatomic, readonly, weak) DEModelController *modelController;
 @property (nonatomic, readonly, strong) DEPatchLibrary *patchLibrary;
 @property (nonatomic, readonly, strong) DEStyleLibrary *styleLibrary;
 @property (nonatomic, readonly, strong) DEResourceManager *resourceManager;
@@ -122,38 +124,42 @@ D_INIT_WITH_NIB_NAME_UNAVAILABLE
 
 #pragma mark - Updates
 
-// These will be set by the root editor and the corresponding didChange method will be invoked
-// Subclasses can/should override these methods to get notified when read-only properties change
-@property (nonatomic, readonly, copy) DEPatchContainer *currentContainer;
-@property (nonatomic, readonly, copy) DEEditorFocus *focus;
-@property (nonatomic, readonly, copy) DEWirelessBroadcastState *wirelessBroadcastState;
-@property (nonatomic, readonly, copy) DEPortBindingsState *bindingsState;
-@property (nonatomic, readonly, copy) DELayerToPatchesState *layerToPatchesState;
-@property (nonatomic, readonly, copy) DECanvasStateModel *canvasState;
-@property (nonatomic, readonly, copy) DEDeviceInfo *device;
-@property (nonatomic, readonly, copy) NSString *deviceColor;
-@property (nonatomic, readonly, copy) DESystemLookup *systemLookup;
-@property (nonatomic, readonly, copy) DEPatchPrototypeNameLookup *prototypeNameLookup;
+// The root editor publishes these snapshots after construction. The old value in an object
+// callback is nil on the first update, and a snapshot may be absent while loading or when cleared.
+@property (nullable, nonatomic, readonly, copy) DEPatchContainer *currentContainer;
+@property (nullable, nonatomic, readonly, copy) DEEditorFocus *focus;
+@property (nullable, nonatomic, readonly, copy) DEWirelessBroadcastState *wirelessBroadcastState;
+@property (nullable, nonatomic, readonly, copy) DEPortBindingsState *bindingsState;
+@property (nullable, nonatomic, readonly, copy) DELayerToPatchesState *layerToPatchesState;
+@property (nullable, nonatomic, readonly, copy) DECanvasStateModel *canvasState;
+@property (nullable, nonatomic, readonly, copy) DEDeviceInfo *device;
+@property (nullable, nonatomic, readonly, copy) NSString *deviceColor;
+@property (nullable, nonatomic, readonly, copy) DESystemLookup *systemLookup;
+@property (nullable, nonatomic, readonly, copy) DEPatchPrototypeNameLookup *prototypeNameLookup;
 @property (nonatomic, readonly, assign) BOOL interfaceHidden;
-@property (nonatomic, readonly, copy) DIdentifierDictionary<NSNumber *> *evaluationTimes;
-@property (nonatomic, readonly, copy) LoopValues *observedLoopValues;
+@property (nullable, nonatomic, readonly, copy) DIdentifierDictionary<NSNumber *> *evaluationTimes;
+@property (nullable, nonatomic, readonly, copy) LoopValues *observedLoopValues;
 
-- (void)setCurrentContainer:(DEPatchContainer *)currentContainer;
-- (void)focusDidChange:(DEEditorFocus *)focus from:(DEEditorFocus *)oldValue;
-- (void)bindingsStateDidChange:(DEPortBindingsState *)bindingsState from:(DEPortBindingsState *)oldValue;
-- (void)wirelessBroadcastStateDidChange:(DEWirelessBroadcastState *)wirelessBroadcastState
-                                   from:(DEWirelessBroadcastState *)oldValue;
-- (void)layerToPatchesStateDidChange:(DELayerToPatchesState *)layerToPatchesState
-                                from:(DELayerToPatchesState *)oldValue;
-- (void)canvasStateDidChange:(DECanvasStateModel *)canvasState from:(DECanvasStateModel *)oldValue;
-- (void)deviceDidChange:(DEDeviceInfo *)device from:(DEDeviceInfo *)oldValue;
-- (void)systemLookupDidChange:(DESystemLookup *)systemLookup from:(DESystemLookup *)oldValue;
-- (void)prototypeNameLookupDidChange:(DEPatchPrototypeNameLookup *)prototypeNameLookup
-                                from:(DEPatchPrototypeNameLookup *)oldValue;
+- (void)setCurrentContainer:(nullable DEPatchContainer *)currentContainer;
+- (void)currentContainerDidChange:(nullable DEPatchContainer *)currentContainer
+                             from:(nullable DEPatchContainer *)oldValue;
+- (void)focusDidChange:(nullable DEEditorFocus *)focus from:(nullable DEEditorFocus *)oldValue;
+- (void)bindingsStateDidChange:(nullable DEPortBindingsState *)bindingsState
+                          from:(nullable DEPortBindingsState *)oldValue;
+- (void)wirelessBroadcastStateDidChange:(nullable DEWirelessBroadcastState *)wirelessBroadcastState
+                                   from:(nullable DEWirelessBroadcastState *)oldValue;
+- (void)layerToPatchesStateDidChange:(nullable DELayerToPatchesState *)layerToPatchesState
+                                from:(nullable DELayerToPatchesState *)oldValue;
+- (void)canvasStateDidChange:(nullable DECanvasStateModel *)canvasState from:(nullable DECanvasStateModel *)oldValue;
+- (void)deviceDidChange:(nullable DEDeviceInfo *)device from:(nullable DEDeviceInfo *)oldValue;
+- (void)deviceColorDidChange:(nullable NSString *)deviceColor from:(nullable NSString *)oldValue;
+- (void)systemLookupDidChange:(nullable DESystemLookup *)systemLookup from:(nullable DESystemLookup *)oldValue;
+- (void)prototypeNameLookupDidChange:(nullable DEPatchPrototypeNameLookup *)prototypeNameLookup
+                                from:(nullable DEPatchPrototypeNameLookup *)oldValue;
 - (void)interfaceHiddenDidChange:(BOOL)interfaceHidden from:(BOOL)oldValue;
-- (void)evaluationTimesDidChange:(DIdentifierDictionary<NSNumber *> *)evaluationTimes
-                            from:(DIdentifierDictionary<NSNumber *> *)oldValue;
-- (void)observedLoopValuesDidChange:(LoopValues *)observedLoopValues from:(LoopValues *)oldValue;
+- (void)evaluationTimesDidChange:(nullable DIdentifierDictionary<NSNumber *> *)evaluationTimes
+                            from:(nullable DIdentifierDictionary<NSNumber *> *)oldValue;
+- (void)observedLoopValuesDidChange:(nullable LoopValues *)observedLoopValues from:(nullable LoopValues *)oldValue;
 
 - (void)setHoveredLayers:(nullable NSArray<NSNumber *> *)hoveredLayers;
 
@@ -194,3 +200,5 @@ D_INIT_WITH_NIB_NAME_UNAVAILABLE
 - (void)undoManagerDidRedo:(DEUndoManager *)undoManager;
 
 @end
+
+NS_ASSUME_NONNULL_END

@@ -45,7 +45,8 @@
   // checking whether it is a component, but I am not 100% confident in that.
   if (patchInstance.isComponent && patchInstance.isLayer) {
     if (DEComponentInstance *componentInstance = DESafeCastToClass(patchInstance, DEComponentInstance)) {
-      if (DEComponentAndValues *componentMain = [provider.mainLookup componentAndValuesForInstance:componentInstance]) {
+      id<DEMainLookup> mainLookup = provider.mainLookup;
+      if (DEComponentAndValues *componentMain = [mainLookup componentAndValuesForInstance:componentInstance]) {
         const DEIdentifier mainInputPortID =
           DIdentifierComponentMapFromInstance(patchInstance.identifier, componentMain.identifier, port.identifier);
         if (DEPatchInstance *boundedLayerToProperty =
@@ -71,7 +72,7 @@
             return self;
           }
         }
-      } else {
+      } else if (mainLookup) {
         DEReportMustFix(@"Unable to find a main for the component instance.");
       }
     } else {

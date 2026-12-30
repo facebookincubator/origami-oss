@@ -38,12 +38,12 @@
  * @param mainLookup the means to find the mains of the instances contained in this hierarchy
  * @return Updated DELayer with insertedLayerHierarchy inserted.
  */
-- (nonnull instancetype)modelByInsertingLayerHierarchy:(nonnull DELayer *)insertingLayerHierarchy
+- (nonnull instancetype)modelByInsertingLayerHierarchy:(nullable DELayer *)insertingLayerHierarchy
                                   withSelectedPatchIDs:(nonnull NSArray<NSNumber *> *)selectedPatchIDs
                                      allPatchInstances:(nonnull NSArray<DEPatchInstance *> *)allPatchInstances
                                         mutationSource:(const DEMutationSource)mutationSource
                                 insertInsideIfPossible:(const BOOL)insertInsideIfPossible
-                                            mainLookup:(id<DEMainLookup>)mainLookup;
+                                            mainLookup:(nullable id<DEMainLookup>)mainLookup;
 
 - (instancetype)modelWithIdentifier:(DEIdentifier)identifier;
 

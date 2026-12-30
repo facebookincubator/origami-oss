@@ -28,7 +28,7 @@
   NSUInteger _dropChildIndex;
 }
 
-- (instancetype)initWithEditor:(id<DEEditorControllerInterface>)editor frame:(CGRect)frame
+- (instancetype)initWithEditor:(nullable id<DEEditorControllerInterface>)editor frame:(CGRect)frame
 {
   self = [super initWithFrame:frame];
   if (!self) {
@@ -58,6 +58,9 @@
        parentLayerIdentifier:(DEIdentifier)parentLayerIdentifier
                   childIndex:(NSUInteger)childIndex
 {
+  if (!_editor) {
+    return NO;
+  }
   _hasDropLocation = YES;
   _dropParentLayerIdentifier = parentLayerIdentifier;
   _dropChildIndex = childIndex;

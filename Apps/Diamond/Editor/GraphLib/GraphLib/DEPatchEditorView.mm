@@ -2254,11 +2254,12 @@ static std::vector<NotificationSelector> _windowObservations()
 
 - (IBAction)centerSelection:(id)sender
 {
+  NSArray<NSNumber *> *selection = _focus.selectedPatches;
   NSSet<NSNumber *> *currentSubpatches;
-  if (_focus.selectedPatches.count == 0) {
+  if (selection.count == 0) {
     currentSubpatches = [self _layerIdentifiersFromContainer];
   } else {
-    currentSubpatches = [NSSet setWithArray:_focus.selectedPatches];
+    currentSubpatches = [NSSet setWithArray:selection];
   }
 
   CGRect boundingRect = [self boundingRectOfPatches:currentSubpatches];
@@ -3738,12 +3739,12 @@ static std::vector<NotificationSelector> _windowObservations()
       QPLMarkerEnd(marker, kQPLDefaultInstanceKey, PerfLoggerActions.SUCCESS);
     }];
     NSEventModifierFlags flags = [NSApp currentEvent].modifierFlags;
-    NSArray<NSNumber *> *newSelection =
-      [_focus.selectedPatches de_modifiedUnorderedSelectionBySelecting:@(patch)
-                                                     afterOldSelection:_focus.selectedPatches
-                                                     overrideSelection:NO
-                                                     withModifierFlags:flags
-                                                         ignoreCommand:NO];
+    NSArray<NSNumber *> *selection = _focus.selectedPatches ?: @[];
+    NSArray<NSNumber *> *newSelection = [selection de_modifiedUnorderedSelectionBySelecting:@(patch)
+                                                                          afterOldSelection:selection
+                                                                          overrideSelection:NO
+                                                                          withModifierFlags:flags
+                                                                              ignoreCommand:NO];
     [self drawPatchesInFront:newSelection];
     _editorInterface.editor.focus = [DEEditorFocus graphPatches:newSelection];
     _overlayConnectionsView.considerLastClickedPoint = NO;
@@ -4622,10 +4623,14 @@ static void transferMenuItems(NSMenu *fromMenu, NSMenu *toMenu)
     return nil;
   }
 
+  DEWirelessBroadcastState *wirelessBroadcastState = self.wirelessBroadcastState
+    ?: [DEWirelessBroadcastState stateWithLocalBroadcasterPatches:@[]
+                                         globalBroadcasterPatches:@[]
+                                         receiverToBroadcasterMap:@{}];
   NSArray<DEPatchInstance *> *const filteredPatches =
     [_currentContainer findSubpatchesMatchingSearchQuery:query
                                      prototypeNameLookup:_prototypeNameLookup
-                                  wirelessBroadcastState:self.wirelessBroadcastState];
+                                  wirelessBroadcastState:wirelessBroadcastState];
   return [filteredPatches map:^id(DEPatchInstance *obj) {
     return @(obj.identifier);
   }];
@@ -5270,12 +5275,12 @@ static void transferMenuItems(NSMenu *fromMenu, NSMenu *toMenu)
 
 - (NSArray<DEWirelessReceiverOrigin *> *)globalBroadcasterPatches
 {
-  return _wirelessBroadcastState.globalBroadcasterPatches;
+  return _wirelessBroadcastState.globalBroadcasterPatches ?: @[];
 }
 
 - (NSArray<DEWirelessReceiverOrigin *> *)localBroadcasterPatches
 {
-  return _wirelessBroadcastState.localBroadcasterPatches;
+  return _wirelessBroadcastState.localBroadcasterPatches ?: @[];
 }
 
 - (nullable DEWirelessReceiverOrigin *)receiverOriginForReceiverPatch:(DEIdentifier)identifier

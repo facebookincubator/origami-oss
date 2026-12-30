@@ -48,7 +48,7 @@
 
 #import "DEPastePatchInfo.h"
 
-static NSString *const kDEAnalyticsExtraDataFieldsKey = @"extra_data_fields";
+static NSString *const _Nonnull kDEAnalyticsExtraDataFieldsKey = @"extra_data_fields";
 
 NS_INLINE NSString *_Nullable DENavigationEventNameFromDestination(DENavigationDestination destination)
 {
@@ -62,7 +62,8 @@ NS_INLINE NSString *_Nullable DENavigationEventNameFromDestination(DENavigationD
   }
 }
 
-NS_INLINE NSString *DEUpgradePromptInteractionNameFromResult(DEUpgradePromptInteractionResult interactionResult)
+NS_INLINE NSString *_Nonnull DEUpgradePromptInteractionNameFromResult(
+  DEUpgradePromptInteractionResult interactionResult)
 {
   switch (interactionResult) {
     case DEUpgradePromptInteractionResultPressedReview:
@@ -76,7 +77,7 @@ NS_INLINE NSString *DEUpgradePromptInteractionNameFromResult(DEUpgradePromptInte
   }
 }
 
-NS_INLINE NSString *DEUpgradeEntrypointNameFromEntrypoint(DEUpgradeEntrypoint entrypoint)
+NS_INLINE NSString *_Nonnull DEUpgradeEntrypointNameFromEntrypoint(DEUpgradeEntrypoint entrypoint)
 {
   switch (entrypoint) {
     case DEUpgradeEntrypointPrompt:
@@ -92,7 +93,7 @@ NS_INLINE NSString *DEUpgradeEntrypointNameFromEntrypoint(DEUpgradeEntrypoint en
   }
 }
 
-NS_INLINE NSString *DEUpgradeSheetInteractionNameFromResult(DEUpgradeSheetInteractionResult interactionResult)
+NS_INLINE NSString *_Nonnull DEUpgradeSheetInteractionNameFromResult(DEUpgradeSheetInteractionResult interactionResult)
 {
   switch (interactionResult) {
     case DEUpgradeSheetInteractionResultPressedUpdate:
@@ -104,8 +105,8 @@ NS_INLINE NSString *DEUpgradeSheetInteractionNameFromResult(DEUpgradeSheetIntera
   }
 }
 
-NS_INLINE NSString *
-DEComponentSystemPublishingInteractionNameFromResult(DEComponentSystemPublishingInteractionResult interactionResult)
+NS_INLINE NSString *_Nonnull DEComponentSystemPublishingInteractionNameFromResult(
+  DEComponentSystemPublishingInteractionResult interactionResult)
 {
   switch (interactionResult) {
     case DEComponentSystemPublishingInteractionResultPressedContinue:
@@ -216,20 +217,16 @@ DEComponentSystemPublishingInteractionNameFromResult(DEComponentSystemPublishing
   return [result copy];
 }
 
-- (NSString *)_documentId
+- (nonnull NSString *)_documentId
 {
   DEDocument *document = self.view.window.windowController.document;
-  BOOL validDocumentId = [document isKindOfClass:[DEDocument class]] && document.identifier;
-  DEReportMustFixIfNot(validDocumentId, @"Document Identifier is missing");
-  if (validDocumentId) {
-    return document.identifier;
-  }
-  // This method is only used for analytics, so if this document has an
-  // invalid ID, return an informative string instead of nil/empty.
-  return @"Invalid document ID";
+  NSString *identifier = [document isKindOfClass:[DEDocument class]] ? document.identifier : nil;
+  DEReportMustFixIfNot(identifier, @"Document Identifier is missing");
+  // Preserve an informative value in analytics when the document has no valid identifier.
+  return identifier ?: @"Invalid document ID";
 }
 
-- (NSString *)_previousDocumentId
+- (nullable NSString *)_previousDocumentId
 {
   if (DEDocument *document = DESafeCastToClass(self.view.window.windowController.document, DEDocument)) {
     return document.previousIdentifier;
@@ -238,7 +235,7 @@ DEComponentSystemPublishingInteractionNameFromResult(DEComponentSystemPublishing
   return nil;
 }
 
-- (NSString *)_pixelcloudeCode
+- (nullable NSString *)_pixelcloudeCode
 {
   return [DEPixelcloudPreferences shortCodeForFileIdentifier:[self _documentId]];
 }
@@ -475,17 +472,17 @@ DEComponentSystemPublishingInteractionNameFromResult(DEComponentSystemPublishing
 
 #pragma mark - Resources
 
-static DEAnalyticsSize *dimensionsForResource(DEResourceInfo *const info)
+static DEAnalyticsSize *_Nonnull dimensionsForResource(DEResourceInfo *const _Nonnull info)
 {
   return DEAnalyticsSizeFromArray(@[ @(info.size.width), @(info.size.height) ]);
 }
 
-static NSString *durationForResource(DEResourceInfo *const info)
+static NSString *_Nonnull durationForResource(DEResourceInfo *const _Nonnull info)
 {
   return [NSString stringWithFormat:@"%.02fs", info.duration] ?: @"";
 }
 
-static NSString *fileSizeForResource(DEResourceInfo *const info)
+static NSString *_Nonnull fileSizeForResource(DEResourceInfo *const _Nonnull info)
 {
   NSURL *URL = [info URLForType:DEResourceInfoURLTypeFile];
   if (!URL) {
@@ -496,7 +493,7 @@ static NSString *fileSizeForResource(DEResourceInfo *const info)
   return [NSString stringWithFormat:@"%.02fmb", size.doubleValue / 1024.0 / 1024.0] ?: @"";
 }
 
-static NSString *fileTypeForMedia(DEResourceInfo *const info)
+static NSString *_Nonnull fileTypeForMedia(DEResourceInfo *const _Nonnull info)
 {
   std::string cString;
   if (info.type == DEResourceTypeImage) {
@@ -622,15 +619,15 @@ static NSString *fileTypeForMedia(DEResourceInfo *const info)
   versionNumberString:(nullable NSString *)versionNumberString
             withStats:(NSDictionary *)stats
 {
-  if (pasteSource) {
+  if (NSString *source = pasteSource) {
     NSString *customVersionEntered = versionNumberString;
     if (!customVersionEntered) {
       customVersionEntered = @"";
     }
     [[DEAnalytics sharedAnalytics]
       trackEventWithName:DEAnalyticsEvent.Paste
-                userInfo:@{@"paste_source" : pasteSource, @"custom_version_entered" : customVersionEntered}];
-    [[DEFalcoAnalytics sharedAnalytics] logPaste:pasteSource versionNumberString:versionNumberString];
+                userInfo:@{@"paste_source" : source, @"custom_version_entered" : customVersionEntered}];
+    [[DEFalcoAnalytics sharedAnalytics] logPaste:source versionNumberString:versionNumberString];
     if (stats) {
       [[DEFalcoAnalytics sharedAnalytics] logPasteFromFigmaPreparedWithDuration:stats[@"duration"]
                                                                  numberOfLayers:stats[@"number_of_layers"]

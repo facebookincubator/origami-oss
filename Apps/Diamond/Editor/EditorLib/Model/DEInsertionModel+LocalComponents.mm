@@ -1024,14 +1024,18 @@ struct DEBasicPortsPublishingResult {
       moreSpecificDefaultValue = currentStaticValue;
     }
 
-    newComponentInsertionModel = [newComponentInsertionModel bindAndPublishPort:desiredPort
-                                                                   bindingLayer:outerGroup
-                                                           changeDefaultValueTo:moreSpecificDefaultValue
-                                                               atInsertionPoint:inputInsertionPoint
-                                                                  bindingsState:bindingsState
-                                                              connectionManager:connectionManager
-                                                                   patchLibrary:patchLibrary
-                                                       patchPrototypeNameLookup:patchPrototypeNameLookup];
+    DEInsertionModel *const publishedModel = [newComponentInsertionModel bindAndPublishPort:desiredPort
+                                                                               bindingLayer:outerGroup
+                                                                       changeDefaultValueTo:moreSpecificDefaultValue
+                                                                           atInsertionPoint:inputInsertionPoint
+                                                                              bindingsState:bindingsState
+                                                                          connectionManager:connectionManager
+                                                                               patchLibrary:patchLibrary
+                                                                   patchPrototypeNameLookup:patchPrototypeNameLookup];
+    if (!publishedModel) {
+      continue;
+    }
+    newComponentInsertionModel = publishedModel;
 
     DEPortModel *tagPort = [[newComponentInsertionModel.patch.inputs
       objectAtIndex:(counter + numInputsBeforePublishing)] modelWithTag:[port intValue]];
@@ -1133,14 +1137,14 @@ sortConnections(NSArray<DEConnectionModel *> *connections, DEPatchContainer *roo
     }];
 }
 
-- (DEInsertionModel *)bindAndPublishPort:(DEPortModel *)bindingPort
-                            bindingLayer:(DEPatchInstance *)bindingLayer
-                    changeDefaultValueTo:(nullable DEValue *)defaultValue
-                        atInsertionPoint:(CGPoint)insertionPoint
-                           bindingsState:(DEPortBindingsState *)bindingsState
-                       connectionManager:(DEEditorConnectionManager *)connectionManager
-                            patchLibrary:(DEPatchLibrary *)patchLibrary
-                patchPrototypeNameLookup:(DEPatchPrototypeNameLookup *)patchPrototypeNameLookup
+- (nullable DEInsertionModel *)bindAndPublishPort:(DEPortModel *)bindingPort
+                                     bindingLayer:(DEPatchInstance *)bindingLayer
+                             changeDefaultValueTo:(nullable DEValue *)defaultValue
+                                 atInsertionPoint:(CGPoint)insertionPoint
+                                    bindingsState:(DEPortBindingsState *)bindingsState
+                                connectionManager:(DEEditorConnectionManager *)connectionManager
+                                     patchLibrary:(DEPatchLibrary *)patchLibrary
+                         patchPrototypeNameLookup:(DEPatchPrototypeNameLookup *)patchPrototypeNameLookup
 {
   DEEditorCreateBindingIntent *intent = [DEEditorCreateBindingIntent intentWithLayerPort:bindingPort
                                                                                    patch:bindingLayer
@@ -1161,7 +1165,7 @@ sortConnections(NSArray<DEConnectionModel *> *connections, DEPatchContainer *roo
     DEReportMustFixIfNil(lastAddedPatch, @"Last added patch cannot be determined.");
     DEReportMustFixIfNil(addedCombinerBinding, @"Binding patch can't be found.");
     DEReportMustFixIfNil(addedCombinerBindingInput, @"Binding port can't be found.");
-    return self;
+    return nil;
   }
 
   // Publish the port on this combiner binding
@@ -1170,16 +1174,14 @@ sortConnections(NSArray<DEConnectionModel *> *connections, DEPatchContainer *roo
   CGPoint publishInsertionPoint = insertionPoint;
   publishInsertionPoint.x -= kDEPatchWidthPlaceholder;
 
-  result = [result publishPort:addedCombinerBindingInput.identifier
-                       onPatch:addedCombinerBinding.identifier
-              atInsertionPoint:publishInsertionPoint
-                   changeTagTo:DEIdentifierInvalid
-          changeDefaultValueTo:defaultValue
-                    nameLookup:patchPrototypeNameLookup
-                 bindingsState:bindingsState
-                  patchLibrary:patchLibrary];
-
-  return result;
+  return [result publishPort:addedCombinerBindingInput.identifier
+                     onPatch:addedCombinerBinding.identifier
+            atInsertionPoint:publishInsertionPoint
+                 changeTagTo:DEIdentifierInvalid
+        changeDefaultValueTo:defaultValue
+                  nameLookup:patchPrototypeNameLookup
+               bindingsState:bindingsState
+                patchLibrary:patchLibrary];
 }
 
 static DEInsertionModel *_replaceInputConnectionsWithLayerBindings(DEInsertionModel *im,
@@ -1238,6 +1240,10 @@ static DEInsertionModel *_replaceOutputConnectionsWithLayerBindings(DEInsertionM
     for (DEConnectionModel *conn in outConnections) {
       DEPatchInstance *toPatch = [insertionModel.patch findPatchWithIdentifier:conn.toPatch];
       DEPatchInstance *fromPatch = [insertionModel.patch findPatchWithIdentifier:conn.fromPatch];
+      if (!fromPatch) {
+        DECReportMustFix(@"Could not find the source patch %llu for an output binding.", conn.fromPatch);
+        continue;
+      }
 
       const CGPoint absolute = scaleContentPointToGraph(toPatch.editorData.position);
       const CGPoint absoluteOffset = CGPointMake(absolute.x - sizeForPatchModel(fromPatch).width + 5, absolute.y);

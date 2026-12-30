@@ -23,7 +23,7 @@ DEAnalyticsSize *DEAnalyticsSizeFromArray(NSArray<NSNumber *> *array)
   if (!array || array.count < 2) {
     array = @[ @0, @0 ];
   }
-  return @{@"width" : array[0], @"height" : array[1]};
+  return @ {@"width" : array[0], @"height" : array[1]};
 }
 
 @implementation DEFalcoAnalytics
@@ -774,9 +774,7 @@ DEAnalyticsSize *DEAnalyticsSizeFromArray(NSArray<NSNumber *> *array)
 {
 }
 
-- (void)logSearchWithFilter:(NSString *)filter
-                  andString:(BOOL)stringPresent
-         andNumberOfResults:(NSNumber *)resultsCount
+- (void)logSearchWithFilter:(NSString *)filter andString:(BOOL)stringPresent andNumberOfResults:(NSNumber *)resultsCount
 {
 }
 
@@ -844,7 +842,7 @@ DEAnalyticsSize *DEAnalyticsSizeFromArray(NSArray<NSNumber *> *array)
 - (void)logPasteFromFigmaPreparedWithDuration:(nullable NSNumber *)duration
                                numberOfLayers:(nullable NSNumber *)layerCount
                                numberOfImages:(nullable NSNumber *)imageCount
-                                         tool:(NSString *)tool
+                                         tool:(nullable NSString *)tool
 {
 }
 

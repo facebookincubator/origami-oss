@@ -60,13 +60,15 @@
   DECompositionUpgradeViewModel compositionUpgradeViewModel;
 
   NSSet<DEUpgradeReferences *> *upgradeReferences = nil;
-  compositionUpgradeViewModel.upgradedGraph =
-    [DEInsertionModel upgradeComposition:_modelController.composition
-                            patchLibrary:_modelController.patchLibrary
-                        staticPortValues:_modelController.portValuesManager.staticPortValues
-                          upgradedStyles:compositionUpgradeViewModel.stylesToUpgrade
-                   onlyUpgradeReferences:nil
-                    outUpgradeReferences:&upgradeReferences];
+  DEComposition *const composition = _modelController.composition;
+  compositionUpgradeViewModel.upgradedGraph = composition
+    ? [DEInsertionModel upgradeComposition:composition
+                              patchLibrary:_modelController.patchLibrary
+                          staticPortValues:_modelController.portValuesManager.staticPortValues
+                            upgradedStyles:compositionUpgradeViewModel.stylesToUpgrade
+                     onlyUpgradeReferences:nil
+                      outUpgradeReferences:&upgradeReferences]
+    : nil;
   compositionUpgradeViewModel.stylesToUpgrade =
     [NSMutableDictionary dictionaryWithDictionary:[_modelController.styleLibrary stylesToUpgrade]];
   compositionUpgradeViewModel.upgradeReferences = upgradeReferences;

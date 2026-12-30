@@ -34,6 +34,14 @@ NS_ASSUME_NONNULL_BEGIN
 {
   // Ok, well we just want to save this right out again
 
+  NSString *filename = fileWrapper.filename;
+  if (!filename) {
+    if (outError) {
+      *outError = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileWriteInvalidFileNameError userInfo:nil];
+    }
+    return NO;
+  }
+
   // Make sure we can create the user device directory
   NSError *saveError;
   NSURL *deviceDirectory = [[DEDeviceLibrary sharedLibrary] findOrCreateUserDeviceDirectoryWithError:&saveError];
@@ -44,7 +52,7 @@ NS_ASSUME_NONNULL_BEGIN
     return NO;
   }
 
-  NSURL *destination = [deviceDirectory URLByAppendingPathComponent:fileWrapper.filename];
+  NSURL *destination = [deviceDirectory URLByAppendingPathComponent:filename];
   if (![fileWrapper writeToURL:destination
                        options:NSFileWrapperWritingAtomic
            originalContentsURL:self.fileURL
@@ -72,7 +80,7 @@ NS_ASSUME_NONNULL_BEGIN
     [NSString stringWithFormat:NSLocalizedString(
                                  @"Saved %@ to your devices",
                                  @"Shown when opening an origamidevice document directly and it's able to be copied"),
-                               fileWrapper.filename];
+                               filename];
 
   [a runModal];
 

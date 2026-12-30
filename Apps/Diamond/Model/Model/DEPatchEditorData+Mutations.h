@@ -41,7 +41,7 @@
 
 - (instancetype)withSelectedDevice:(DESelectedDevice *)device;
 
-- (instancetype)withSelectedDeviceColor:(NSString *)deviceColor;
+- (instancetype)withSelectedDeviceColor:(nullable NSString *)deviceColor;
 
 - (instancetype)withCanvasEditorData:(DECanvasEditorData *)canvasEditorData;
 

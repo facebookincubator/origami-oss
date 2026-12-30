@@ -34,15 +34,17 @@ NS_ASSUME_NONNULL_BEGIN
   return fakeKeyboardImageCache;
 }
 
-+ (NSBundle *)_fakeKeyboardBundle
++ (nullable NSBundle *)_fakeKeyboardBundle
 {
   static NSBundle *fakeKeyboardBundle;
   static dispatch_once_t onceToken;
   dispatch_once(&onceToken, ^{
-    NSString *bundlePath = [[NSBundle bundleForClass:self.class] pathForResource:@"FakeKeyboardAssets"
-                                                                          ofType:nil
-                                                                     inDirectory:nil];
-    fakeKeyboardBundle = [NSBundle bundleWithPath:bundlePath];
+    NSString *const bundlePath = [[NSBundle bundleForClass:self.class] pathForResource:@"FakeKeyboardAssets"
+                                                                                ofType:nil
+                                                                           inDirectory:nil];
+    if (bundlePath != nil) {
+      fakeKeyboardBundle = [NSBundle bundleWithPath:bundlePath];
+    }
   });
   return fakeKeyboardBundle;
 }
@@ -138,7 +140,7 @@ NS_ASSUME_NONNULL_BEGIN
   return img;
 }
 
-- (NSImage *)spellBoxImage
+- (nullable NSImage *)spellBoxImage
 {
   return [self _cachedImageForName:self._spellboxImageName];
 }

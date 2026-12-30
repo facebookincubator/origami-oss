@@ -21,12 +21,54 @@
 #import <GraphLib/DEPatchEditorInsertionContext.h>
 #import <GraphLib/DEPatchInsertionState.h>
 #import <GraphLib/DEWirelessReceiverConnectionRequest.h>
+#import <GraphLib/DESinglePatchInsertionController.h>
 #import <ModelSupportTestSupport/DEModelContractTestSupport.h>
+
+@interface DEMissingInsertionModelInterface : NSObject <DEPatchEditorInsertionInterface>
+@end
+
+@implementation DEMissingInsertionModelInterface
+
+- (nullable DEInsertionModel *)currentContainerInsertionModel
+{
+  return nil;
+}
+
+- (DEPatchEditorInsertionContext *)insertionContext
+{
+  @throw [NSException exceptionWithName:NSInternalInconsistencyException
+                                 reason:@"Should not request an insertion context without a model"
+                               userInfo:nil];
+}
+
+- (void)updateInsertionModel
+{
+}
+
+- (NSDictionary<NSNumber *, NSValue *> *)positionsOfInsertedPatchesWithIdentifiers:(NSArray<NSNumber *> *)identifiers
+{
+  return @{};
+}
+
+@end
 
 @interface DEGraphModelContractTests : XCTestCase
 @end
 
 @implementation DEGraphModelContractTests
+
+- (void)testInsertionPreviewRequiresACurrentContainerModel
+{
+  DEMissingInsertionModelInterface *interface = [DEMissingInsertionModelInterface new];
+  DESinglePatchInsertionController *controller =
+    [[DESinglePatchInsertionController alloc] initWithPatchToInsert:DELibraryInstance { }
+                                                    connectedToPort:nil
+                                         connectedToInsertedPortTag:nil
+                                                   isSuggestedPatch:NO
+                                                replacingIdentifier:DEIdentifierInvalid];
+  [controller prepareForInsertionWithPatchEditorInterface:interface];
+  XCTAssertNil([controller currentInsertionState:interface insertionPosition:CGPointZero]);
+}
 
 - (void)testPatchInsertionStateContractCoversEveryProperty
 {

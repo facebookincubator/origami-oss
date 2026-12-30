@@ -37,7 +37,7 @@
                                                                 DESplitViewItemObserver,
                                                                 DEFloatingViewerContainer>
 
-- (BOOL)canvasIsEnabledForCurrentContainer:(DEPatchContainer *)currentContainer;
+- (BOOL)canvasIsEnabledForCurrentContainer:(nullable DEPatchContainer *)currentContainer;
 
 @property (nonatomic, weak) DECanvasValueApplicator *valueApplicator;
 
@@ -54,7 +54,7 @@
  @param canvasStateID Canvas state from which to capture. Automatic if DEIdentifierInvalid specified.
  @return generated image.
  */
-- (DRImage *)imageFromLayer:(DEIdentifier)layer scale:(CGFloat)scale canvasStateID:(DEIdentifier)canvasStateID;
+- (nullable DRImage *)imageFromLayer:(DEIdentifier)layer scale:(CGFloat)scale canvasStateID:(DEIdentifier)canvasStateID;
 
 /**
  Whether this can return an Image from the selected layer using the active renderer.
@@ -71,7 +71,7 @@
  @param selection an array of identifiers to look for the best canvas state
  @return The canvas state identifier.
  */
-- (DEIdentifier)canvasStateIDFromSelection:(NSArray<NSNumber *> *)selection;
+- (DEIdentifier)canvasStateIDFromSelection:(nonnull NSArray<NSNumber *> *)selection;
 
 /**
  Returns the renderer associated with the given stateId, if any.

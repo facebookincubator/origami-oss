@@ -32,7 +32,7 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 @property (nullable, nonatomic, readonly) NSImage *baseImage;
 @property (nullable, nonatomic, readonly) NSImage *variantImage;
-@property (nonatomic, readonly) NSImage *spellBoxImage;
+@property (nullable, nonatomic, readonly) NSImage *spellBoxImage;
 @property (nullable, nonatomic, readonly) NSImage *emojiBarImage;
 
 @end

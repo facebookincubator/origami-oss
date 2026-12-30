@@ -18,12 +18,14 @@
 
 @class DECanvasStateModel;
 
+NS_ASSUME_NONNULL_BEGIN
+
 /// This category just simplifies a little bit the calling on the internal DRRenderStateInspector with the specific parameters this object holds
 @interface DERendererInspector (Utils)
 
-+ (instancetype)newWithInspector:(DRRenderStateInspector *)inspector
-          rootRendererIdentifier:(DEIdentifier)rootRendererIdentifier
-                    canvasStates:(NSArray<DECanvasStateModel *> *)canvasStates;
++ (nonnull instancetype)newWithInspector:(nonnull DRRenderStateInspector *)inspector
+                  rootRendererIdentifier:(DEIdentifier)rootRendererIdentifier
+                            canvasStates:(NSArray<DECanvasStateModel *> *)canvasStates;
 
 #pragma mark - Search
 
@@ -48,7 +50,7 @@
   hitTestLayerPatchAndAncestorsForEditing:(CGPoint)point
                               parentLayer:(DRIdentifier)parent
                                 loopIndex:(NSUInteger)loopIndex
-                              passingTest:(BOOL (^)(const diamond::engine::PatchIndexPath &path))filter;
+                              passingTest:(BOOL (^_Nullable)(const diamond::engine::PatchIndexPath &path))filter;
 
 // TODO: Deprecate this in favor of a method that takes in a PatchIndexPath.
 /// Return the layer identifiers of the hit layer for a given rect and ancestors,
@@ -62,7 +64,7 @@
   hitTestLayerPatchAndAncestorsForEditingInRect:(CGRect)rect
                                     parentLayer:(DRIdentifier)parent
                                       loopIndex:(NSUInteger)loopIndex
-                                    passingTest:(BOOL (^)(const diamond::engine::PatchIndexPath &path))filter;
+                                    passingTest:(BOOL (^_Nullable)(const diamond::engine::PatchIndexPath &path))filter;
 
 #pragma mark - Geometry
 
@@ -118,3 +120,5 @@
 
 - (nullable DREditingLayerInfo *)layerInfoForEditingForLayerPath:(const diamond::engine::PatchIndexPath &)layerPath;
 @end
+
+NS_ASSUME_NONNULL_END

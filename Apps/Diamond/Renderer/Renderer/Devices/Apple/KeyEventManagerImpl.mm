@@ -33,14 +33,16 @@ std::optional<std::vector<std::string>> KeyEventManagerImpl::dequeueNextKeysDown
 
   std::set<std::string> keys;
   for (NSString *key in _queue) {
-    keys.insert([key UTF8String]);
+    if (const char *utf8 = key.UTF8String) {
+      keys.emplace(utf8);
+    }
   }
   // purge the queue to return all key presses at the moment
   [_queue removeAllObjects];
   return std::vector<std::string>(keys.begin(), keys.end());
 }
 
-void KeyEventManagerImpl::onPressBegan(NSSet<UIPress *> *presses)
+void KeyEventManagerImpl::onPressBegan(NSSet<UIPress *> *_Nonnull presses)
 {
   for (UIPress *press in presses) {
     NSString *const keyString = keyStringForPress(press);
@@ -50,7 +52,7 @@ void KeyEventManagerImpl::onPressBegan(NSSet<UIPress *> *presses)
   }
 }
 
-void KeyEventManagerImpl::onPressEnded(NSSet<UIPress *> *presses)
+void KeyEventManagerImpl::onPressEnded(NSSet<UIPress *> *_Nonnull presses)
 {
   for (UIPress *press in presses) {
     NSString *const keyString = keyStringForPress(press);
@@ -60,9 +62,12 @@ void KeyEventManagerImpl::onPressEnded(NSSet<UIPress *> *presses)
   }
 }
 
-NSString *KeyEventManagerImpl::keyStringForPress(UIPress *const press)
+NSString *_Nullable KeyEventManagerImpl::keyStringForPress(UIPress *_Nonnull const press)
 {
   UIKey *const key = press.key;
+  if (key == nil) {
+    return nil;
+  }
 
   auto it = _keyCodeToUnicharMap.find(key.keyCode);
   if (it != _keyCodeToUnicharMap.end()) {

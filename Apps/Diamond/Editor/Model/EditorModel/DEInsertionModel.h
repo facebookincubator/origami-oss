@@ -97,7 +97,7 @@ typedef NS_ENUM(NSUInteger, DEUndoBehavior) {
 #pragma mark - Mutations
 
 - (instancetype)insertionModelWithPatch:(DEPatchModel *)patch;
-- (instancetype)insertionModelWithValues:(NSDictionary<NSNumber *, DEValue *> *)values;
+- (instancetype)insertionModelWithValues:(nullable NSDictionary<NSNumber *, DEValue *> *)values;
 - (instancetype)insertionModelWithFocus:(nullable DEEditorFocus *)focus;
 - (instancetype)insertionModelWithResources:(NSArray<DEResourceInfo *> *)resources;
 - (instancetype)insertionModelWithCanvasState:(DEIdentifier)canvasState;

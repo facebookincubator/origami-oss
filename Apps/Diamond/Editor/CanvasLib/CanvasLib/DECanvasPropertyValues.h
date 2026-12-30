@@ -33,10 +33,10 @@ D_FINAL_CLASS
 @interface DECanvasPropertyValues : NSObject <DECanvasPropertyValuesInterface>
 
 D_INIT_AND_NEW_UNAVAILABLE
-- (instancetype)initWithPatch:(DEPatchContainer *)patch
+- (instancetype)initWithPatch:(nullable DEPatchContainer *)patch
                    portValues:(NSDictionary<NSNumber *, DEValue *> *)portValues
                  bindingState:(nullable DEPortBindingsState *)bindingState
-            rendererInspector:(DERendererInspector *)rendererInspector
+            rendererInspector:(nullable DERendererInspector *)rendererInspector
                        device:(DEDeviceInfo *const)device
                    mainLookup:(id<DEMainLookup>)mainLookup NS_DESIGNATED_INITIALIZER;
 

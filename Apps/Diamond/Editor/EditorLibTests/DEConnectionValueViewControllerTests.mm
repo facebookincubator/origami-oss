@@ -19,6 +19,7 @@
 #import <EditorLib/DEConnectionValueViewController.h>
 #import <EditorLib/DEPortValueComponentStylingAttributes.h>
 #import <EditorLib/DEPortValueViewController+Internal.h>
+#import <EditorUtils/DEComponentIndexPath.h>
 #import <Model/DEPatchIndexPathModel.h>
 #import <Model/DEPortEditorData.h>
 #import <Model/DEPortModel.h>
@@ -60,6 +61,10 @@
 
   DEPortValueComponentStylingAttributes style = getStyling({.location = DEPortValueLocationPatch});
 
+  auto *const path = [DEComponentIndexPath responder:DEEditorResponderPatchEditor
+                                               patch:42
+                                                port:port.identifier
+                                             isInput:YES];
   DEConnectionValueViewController *vc = [[DEConnectionValueViewController alloc] initWithPort:port
                                                                                    identifier:1001
                                                                                       isInput:YES
@@ -72,7 +77,7 @@
                                                                                editingSubport:0
                                                                            currentContainerID:DEIdentifierInvalid
                                                                               modelController:nil
-                                                                                         path:nil
+                                                                                         path:path
                                                                               resourceManager:nil
                                                                                valueFormatter:nil
                                                                           overrideHiddenValue:NO

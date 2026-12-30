@@ -35,7 +35,7 @@ DEMCPReadContainer(DEPatchContainer *container,
                    BOOL external,
                    id<DEMCPIdentifierNames> identifierNames,
                    NSDictionary<NSNumber *, DEValue *> *staticPortValues,
-                   DECommentMembership *commentMembership,
+                   DECommentMembership *_Nullable commentMembership,
                    DEModelController *modelController);
 
 NS_ASSUME_NONNULL_END

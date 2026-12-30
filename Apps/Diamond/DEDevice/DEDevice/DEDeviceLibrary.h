@@ -33,7 +33,8 @@ D_EXTERN NSString *const DEDefaultMacOSDeviceKey;
 
 + (DEDeviceLibrary *)sharedLibrary;
 
-- (DEDeviceInfo *)defaultDevice;
+/// Returns the preferred device, the first available device, or nil if the library is empty.
+- (nullable DEDeviceInfo *)defaultDevice;
 
 /// Returns the device with the deviceKey, if it exists.
 - (nullable DEDeviceInfo *)deviceWithKey:(NSString *)deviceKey;

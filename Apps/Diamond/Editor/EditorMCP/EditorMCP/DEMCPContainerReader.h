@@ -52,7 +52,7 @@ D_INIT_AND_NEW_UNAVAILABLE
                  staticPortValues:(NSDictionary<NSNumber *, DEValue *> *)staticPortValues
                identifierRegistry:(id<DEMCPIdentifierNames>)identifierRegistry
                      valueEncoder:(DEMCPValueEncoder *)valueEncoder
-                commentMembership:(DECommentMembership *)commentMembership
+                commentMembership:(nullable DECommentMembership *)commentMembership
              typeVarianceResolver:(nullable id<DEPatchTypeVarianceResolver>)typeVarianceResolver
   NS_DESIGNATED_INITIALIZER;
 

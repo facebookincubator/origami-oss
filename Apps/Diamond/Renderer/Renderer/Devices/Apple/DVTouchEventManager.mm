@@ -32,14 +32,14 @@ std::optional<std::vector<diamond::engine::Touch>> DVTouchEventManager::dequeueN
   return std::nullopt;
 }
 
-engine::Point DVTouchEventManager::touchLocation_(UITouch *touch)
+engine::Point DVTouchEventManager::touchLocation_(UITouch *_Nonnull touch)
 {
   engine::Point point = diamond::fromCGPoint([touch locationInView:nil]);
   point = (point / scaleFactor_) - offset_;
   return point;
 }
 
-void DVTouchEventManager::processTouchesForEngine_(NSSet<UITouch *> *touches)
+void DVTouchEventManager::processTouchesForEngine_(NSSet<UITouch *> *_Nonnull touches)
 {
   NSArray<UITouch *> *orderedTouches =
     [[touches allObjects] sortedArrayUsingComparator:^NSComparisonResult(UITouch *obj1, UITouch *obj2) {
@@ -70,7 +70,7 @@ void DVTouchEventManager::processTouchesForEngine_(NSSet<UITouch *> *touches)
   }
 }
 
-void DVTouchEventManager::touchesBegan(NSSet<UITouch *> *touches)
+void DVTouchEventManager::touchesBegan(NSSet<UITouch *> *_Nonnull touches)
 {
   for (UITouch *touch in touches) {
     const auto point = touchLocation_(touch);
@@ -80,7 +80,7 @@ void DVTouchEventManager::touchesBegan(NSSet<UITouch *> *touches)
   processTouchesForEngine_(touches);
 }
 
-void DVTouchEventManager::touchesEnded(NSSet<UITouch *> *touches)
+void DVTouchEventManager::touchesEnded(NSSet<UITouch *> *_Nonnull touches)
 {
   for (UITouch *t in touches) {
     auto iter = touchIDToStartTime_.find(t.hash);
@@ -90,7 +90,7 @@ void DVTouchEventManager::touchesEnded(NSSet<UITouch *> *touches)
   processTouchesForEngine_(touches);
 }
 
-void DVTouchEventManager::touchesMoved(NSSet<UITouch *> *touches)
+void DVTouchEventManager::touchesMoved(NSSet<UITouch *> *_Nonnull touches)
 {
   processTouchesForEngine_(touches);
 }

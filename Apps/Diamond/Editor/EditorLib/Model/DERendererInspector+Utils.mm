@@ -54,7 +54,7 @@
   hitTestLayerPatchAndAncestorsForEditing:(CGPoint)point
                               parentLayer:(DRIdentifier)parent
                                 loopIndex:(NSUInteger)loopIndex
-                              passingTest:(BOOL (^)(const diamond::engine::PatchIndexPath &path))filter
+                              passingTest:(BOOL (^_Nullable)(const diamond::engine::PatchIndexPath &path))filter
 {
   return [self.inspector hitTestLayerPatchAndAncestorsForEditing:point
                                                      parentLayer:parent
@@ -68,7 +68,7 @@
   hitTestLayerPatchAndAncestorsForEditingInRect:(CGRect)rect
                                     parentLayer:(DRIdentifier)parent
                                       loopIndex:(NSUInteger)loopIndex
-                                    passingTest:(BOOL (^)(const diamond::engine::PatchIndexPath &path))filter
+                                    passingTest:(BOOL (^_Nullable)(const diamond::engine::PatchIndexPath &path))filter
 {
   return [self.inspector hitTestLayerPatchAndAncestorsForEditingInRect:rect
                                                            parentLayer:parent

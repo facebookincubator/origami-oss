@@ -25,7 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)prependItem:(NSMenuItem *)item
   beforeItemWithAction:(SEL)action
-             configure:(NSMenuItem * (^)(NSMenuItem *))configure
+             configure:(NSMenuItem *_Nonnull (^_Nullable)(NSMenuItem *_Nonnull))configure
 {
   NSArray *items = [self.itemArray copy];
   [self removeAllItems];
@@ -55,20 +55,25 @@ NS_ASSUME_NONNULL_BEGIN
     CFBridgingRelease(LSCopyApplicationURLsForURL((__bridge CFURLRef)fileURL, kLSRolesEditor));
   NSMenu *menu = [NSMenu new];
   for (NSURL *url in listOfApps) {
+    NSString *path = url.path;
+    NSString *title = url.URLByDeletingPathExtension.lastPathComponent;
+    if (!path || !title) {
+      continue;
+    }
+
     // First search the image in the cache.
-    NSImage *img = [NSImage cachedImageWithKey:url.path];
+    NSImage *img = [NSImage cachedImageWithKey:path];
     // If it's not in the cache query the icon from the app and update the cache.
     if (nil == img) {
       // Get the image and resize it.
-      img = [[NSWorkspace sharedWorkspace] iconForFile:url.path];
+      img = [[NSWorkspace sharedWorkspace] iconForFile:path];
       // Make sure the image is scaled to the proper size.
       img = [img scaleProportionally:16.];
-      [img cacheWithKey:url.path];
+      [img cacheWithKey:path];
     }
     if (img) {
       NSMenuItem *menuItem = [NSMenuItem new];
-      // Extract the name out of the URL.
-      menuItem.title = [[url URLByDeletingPathExtension] lastPathComponent];
+      menuItem.title = title;
       menuItem.image = img;
       menuItem.target = target;
       menuItem.action = action;

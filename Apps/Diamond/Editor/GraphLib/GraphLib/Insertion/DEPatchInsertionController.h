@@ -67,9 +67,10 @@ typedef NS_ENUM(NSUInteger, DEPatchInsertionPosition) {
 
 /**
  This is called periodically to update the patch editor views with the correct insertion state. It can be cached internally if it doesn't need to change and just returned here.
+ Returns nil if there is no model to preview or commit.
  */
-- (DEPatchInsertionState *)currentInsertionState:(id<DEPatchEditorInsertionInterface>)patchEditorInterface
-                               insertionPosition:(CGPoint)insertionPoint;
+- (nullable DEPatchInsertionState *)currentInsertionState:(id<DEPatchEditorInsertionInterface>)patchEditorInterface
+                                        insertionPosition:(CGPoint)insertionPoint;
 
 /**
  This will be called right before the final call to -currentInsertionState to get the state we will use for committing the insertion

@@ -71,7 +71,7 @@ DELayerHierarchyInsertRelative deLayerHierarchyDetermineInsertRelative(const DEI
 }
 
 /// Returns an array of layer hierarchy models to insert for the given layer hierarchy model.
-NS_INLINE NSArray<DELayer *> *deLayerHierarchyLayersToInsert(DELayer *_Nonnull const layerHierarchy)
+NS_INLINE NSArray<DELayer *> *deLayerHierarchyLayersToInsert(DELayer *_Nullable const layerHierarchy)
 {
   // If this is somehow nil, then we have nothing to insert.
   if (layerHierarchy == nil) {
@@ -97,12 +97,12 @@ NS_INLINE NSArray<DELayer *> *deLayerHierarchyLayersToInsert(DELayer *_Nonnull c
 
 @implementation DELayer (Mutations)
 
-- (nonnull instancetype)modelByInsertingLayerHierarchy:(nonnull DELayer *)insertingLayerHierarchy
+- (nonnull instancetype)modelByInsertingLayerHierarchy:(nullable DELayer *)insertingLayerHierarchy
                                   withSelectedPatchIDs:(nonnull NSArray<NSNumber *> *)selectedPatchIDs
                                      allPatchInstances:(nonnull NSArray<DEPatchInstance *> *)allPatchInstances
                                         mutationSource:(const DEMutationSource)mutationSource
                                 insertInsideIfPossible:(const BOOL)insertInsideIfPossible
-                                            mainLookup:(id<DEMainLookup>)mainLookup
+                                            mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   // Determine the layer(s) to insert.
   NSArray<DELayer *> *insertLayerHierarchies = deLayerHierarchyLayersToInsert(insertingLayerHierarchy);

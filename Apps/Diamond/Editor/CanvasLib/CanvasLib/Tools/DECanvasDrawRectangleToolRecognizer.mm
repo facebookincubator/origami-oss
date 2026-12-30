@@ -154,6 +154,10 @@ using namespace diamond::engine;
             autoSize:(BOOL)autosize
             renderer:(DRRenderer *)renderer
 {
+  id<DEMainLookup> mainLookup = canvas.mainLookup;
+  if (!mainLookup) {
+    return;
+  }
   DELibraryInstance layer;
   DEInsertionModel *mutation;
   DEPatchContainer *newRoot;
@@ -167,7 +171,7 @@ using namespace diamond::engine;
     mutation = [insertionModel insertLayerInstanceFromLibrary:layer
                                                     asChildOf:parentLayerHierarchy
                                                       atIndex:scenario.insertionPoint
-                                                   mainLookup:canvas.mainLookup];
+                                                   mainLookup:mainLookup];
     newRoot = mutation.patch;
   } else {
     layer = [self _canvas:canvas newPatchModelAndValuesAtPoint:point autoSize:autosize];
@@ -176,10 +180,10 @@ using namespace diamond::engine;
     if (parent) {
       mutation = [canvas.currentContainerInsertionModelForCanvasTool insertLayerInstanceFromLibrary:layer
                                                                                           asChildOf:parent
-                                                                                         mainLookup:canvas.mainLookup];
+                                                                                         mainLookup:mainLookup];
     } else {
       mutation = [canvas.currentContainerInsertionModelForCanvasTool insertLayerInstanceFromLibrary:layer
-                                                                                         mainLookup:canvas.mainLookup];
+                                                                                         mainLookup:mainLookup];
     }
     newRoot = mutation.patch;
   }
@@ -192,7 +196,7 @@ using namespace diamond::engine;
   mutation = [mutation insertionModelWithPatch:newRoot];
 
   // If group layer, expand by default
-  if ([layer.instance canContainChildLayers:canvas.mainLookup]) {
+  if ([layer.instance canContainChildLayers:mainLookup]) {
     DEPatchEditorData * (^updateEditorDataBlock)(DEPatchEditorData *) =
       ^DEPatchEditorData *(DEPatchEditorData *editorData) {
         NSSet *expandedLayerGroups = [NSSet setWithObject:@(layer.instance.identifier)];

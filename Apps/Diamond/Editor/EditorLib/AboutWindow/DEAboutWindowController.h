@@ -17,6 +17,8 @@
 #import <DesktopUIUtils/DEWindowControllerBase.h>
 #import <Utils/DDefines.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEAboutWindowController : DEWindowControllerBase
 
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
@@ -27,3 +29,5 @@ D_INIT_WITH_CODER_UNAVAILABLE
 - (instancetype)initWithWindowNibPath:(NSString *)windowNibPath owner:(id)owner NS_UNAVAILABLE;
 
 @end
+
+NS_ASSUME_NONNULL_END

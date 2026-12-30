@@ -53,15 +53,17 @@ typedef NS_ENUM(NSUInteger, DEComponentSystemPublishingInteractionResult) {
   DEComponentSystemPublishingInteractionResultPressedCancel,
 };
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface NSViewController (DEAnalytics)
 
 - (void)trackInsertionEventForPatch:(DEPatchInstance *)patch
-                       patchLibrary:(DEPatchLibraryMain *)main
+                       patchLibrary:(nullable DEPatchLibraryMain *)main
                              source:(DEPatchInsertionSource)source
                     extraDataFields:(nullable NSDictionary<NSString *, id> *)extraDataFields;
 
-// Will call -trackInsertionEventForPatch:source: for all the patches being pasted
-- (void)trackMergePasteEvent:(DEPastePatchInfo *)info optionDragging:(BOOL)optionDragging;
+// Tracks insertion for every pasted patch. A missing paste payload produces no events.
+- (void)trackMergePasteEvent:(nullable DEPastePatchInfo *)info optionDragging:(BOOL)optionDragging;
 
 - (void)trackDeletionEventForPatches:(NSArray<DEPatchInstance *> *)patches
                              inPatch:(DEPatchContainer *)currentContainer
@@ -86,11 +88,11 @@ typedef NS_ENUM(NSUInteger, DEComponentSystemPublishingInteractionResult) {
 
 - (void)trackAddPatchToLibrary:(DEPatchContainer *)patch;
 
-- (void)trackPaste:(NSString *)pasteSource versionNumberString:(nullable NSString *)versionNumberString;
+- (void)trackPaste:(nullable NSString *)pasteSource versionNumberString:(nullable NSString *)versionNumberString;
 
-- (void)trackPaste:(NSString *)pasteSource
+- (void)trackPaste:(nullable NSString *)pasteSource
   versionNumberString:(nullable NSString *)versionNumberString
-            withStats:(NSDictionary *)stats;
+            withStats:(nullable NSDictionary *)stats;
 
 - (void)trackUpgradePrompt:(DEUpgradePromptInteractionResult)interactionResult;
 
@@ -115,6 +117,8 @@ typedef NS_ENUM(NSUInteger, DEComponentSystemPublishingInteractionResult) {
                                        dataIncluded:(BOOL)dataIncluded
                                         isNewSystem:(BOOL)isNewSystem;
 
-@property (nonatomic, readonly) DEDeviceInfo *device;
+@property (nonatomic, readonly, nullable) DEDeviceInfo *device;
 
 @end
+
+NS_ASSUME_NONNULL_END

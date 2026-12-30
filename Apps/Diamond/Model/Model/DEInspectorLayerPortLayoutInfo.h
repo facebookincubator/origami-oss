@@ -48,7 +48,7 @@ D_INIT_AND_NEW_UNAVAILABLE
 - (DEValue *)valueForPort:(DEPortModel *)portModel;
 - (DEValue *)valueForPort:(DEPortModel *)portModel component:(NSUInteger)component;
 
-- (id<DEMainLookup>)mainLookup;
+- (nullable id<DEMainLookup>)mainLookup;
 @end
 
 NS_ASSUME_NONNULL_END

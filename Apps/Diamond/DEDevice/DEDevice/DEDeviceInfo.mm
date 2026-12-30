@@ -126,7 +126,10 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
     // scheme on url will be file:// so just check prefix on urlString to know if we want a shared resource
     if ([urlString hasPrefix:DEDeviceSharedImageURLScheme]) {
       if (sharedImageURL) {
-        return [NSURL fileURLWithPath:url.path.lastPathComponent isDirectory:NO relativeToURL:sharedImageURL];
+        NSString *imageName = url.path.lastPathComponent;
+        if (imageName) {
+          return [NSURL fileURLWithPath:imageName isDirectory:NO relativeToURL:sharedImageURL];
+        }
       }
     } else {
       return url;
@@ -184,8 +187,8 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
   _deviceOverlayImages = [DESafeDictionary(serialized[@"deviceOverlayImages"]) mapObjects:deviceImageBlock];
   _deviceImageDefault = DESafeString(serialized[@"deviceImageDefault"]);
 
-  NSSet<NSString *> *colors = [NSSet setWithArray:_deviceImages.allKeys];
-  colors = [colors setByAddingObjectsFromArray:_deviceOverlayImages.allKeys];
+  NSSet<NSString *> *colors = [NSSet setWithArray:_deviceImages.allKeys ?: @[]];
+  colors = [colors setByAddingObjectsFromArray:_deviceOverlayImages.allKeys ?: @[]];
   _colors = colors.allObjects;
 
   _viewerWindowNative = DESafeBool(serialized[@"viewerWindowNative"]);
@@ -308,10 +311,8 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
       break;
   }
 
-  return @{
-    @"key" : _key,
-    @"deviceIdentifier" : _deviceIdentifier.length > 0 ? _deviceIdentifier : @"",
-    @"displayName" : _displayName,
+  NSMutableDictionary<NSString *, id> *serialized = [@{
+    @"deviceIdentifier" : _deviceIdentifier ?: @"",
     @"screenSize" : DEJSONArrayFromSize(_screenSize),
     @"defaultScreenSize" : DEJSONArrayFromSize(self.defaultScreenSize),
     @"defaultInterfaceOrientationScreenSize" : DEJSONArrayFromSize(self.defaultInterfaceOrientationScreenSize),
@@ -346,7 +347,11 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
     kDEDeviceKeySupportsDeviceOrientationPortraitUpsideDown :
       @((_supportedDeviceOrientations & diamond::engine::DeviceOrientationMask::DevicePortraitUpsideDownMask) !=
         diamond::engine::DeviceOrientationMask::NONE),
-  };
+  } mutableCopy];
+  // Preserve absent identity fields instead of substituting empty strings.
+  serialized[@"key"] = _key;
+  serialized[@"displayName"] = _displayName;
+  return [serialized copy];
 }
 
 - (instancetype)withResizedViewer:(CGSize)size
@@ -450,7 +455,8 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
     return YES;
   }
 
-  return other && self.key != nil && other.key != nil && [other.key isEqualToString:self.key];
+  NSString *key = self.key;
+  return key != nil && [other.key isEqualToString:key];
 }
 
 - (BOOL)isEqualToDeviceInfo:(DEDeviceInfo *)other
@@ -601,17 +607,19 @@ static NSInteger DEAndroidPhoneSortOrder(NSString *key)
   }
 
   // Fallback: alphabetical by displayName
-  if (!self.displayName && !deviceInfo.displayName) {
+  NSString *name = self.displayName;
+  NSString *otherName = deviceInfo.displayName;
+  if (!name && !otherName) {
     return NSOrderedSame;
   }
-  if (!self.displayName) {
+  if (!name) {
     return NSOrderedAscending;
   }
-  if (!deviceInfo.displayName) {
+  if (!otherName) {
     return NSOrderedDescending;
   }
 
-  return [self.displayName localizedStandardCompare:deviceInfo.displayName];
+  return [name localizedStandardCompare:otherName];
 }
 
 - (NSString *)description

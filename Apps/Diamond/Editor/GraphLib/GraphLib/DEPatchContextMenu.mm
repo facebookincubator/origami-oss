@@ -421,7 +421,8 @@
       [contextMenu addItem:replaceWithMenuItem];
     }
   } else if (diamond::engine::Builtin::DATA_FILE == static_cast<diamond::engine::Builtin>(patchInstance.builtin)) {
-    DEValue *value = [editorInterface valueForPort:patchInstance.inputs.firstObject ofPatch:patchInstance];
+    DEPortModel *port = patchInstance.inputs.firstObject;
+    DEValue *value = port ? [editorInterface valueForPort:port ofPatch:patchInstance] : nil;
     DEResourceInfo *dataFileResourceInfo = [resourceManager resourceInfoForOpaque:[value opaqueValue]];
 
     // This contextual menu option is only available for Live JSON Files.
@@ -437,7 +438,8 @@
       [contextMenu addItem:item];
     }
   } else if (diamond::engine::Builtin::JAVASCRIPT == static_cast<diamond::engine::Builtin>(patchInstance.builtin)) {
-    DEValue *value = [editorInterface valueForPort:patchInstance.inputs.firstObject ofPatch:patchInstance];
+    DEPortModel *port = patchInstance.inputs.firstObject;
+    DEValue *value = port ? [editorInterface valueForPort:port ofPatch:patchInstance] : nil;
     DEResourceInfo *dataFileResourceInfo = [resourceManager resourceInfoForOpaque:[value opaqueValue]];
 
     contextMenu = [[NSMenu alloc] initWithTitle:@""];

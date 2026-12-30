@@ -22,98 +22,63 @@ NS_ASSUME_NONNULL_BEGIN
 
 @implementation NSArray (DESelection)
 
-- (NSArray<id> *)de_modifiedContiguousSelectionBySelecting:(nullable id)selectedObject
+- (NSArray<id> *)de_modifiedContiguousSelectionBySelecting:(nullable id)candidate
                                          afterOldSelection:(NSArray<id> *)oldSelection
                                          withModifierFlags:(NSEventModifierFlags)modifierFlags
 {
-  NSArray<id> *newSelection;
+  const BOOL shiftDown = (modifierFlags & NSEventModifierFlagShift) != 0;
+  const BOOL commandDown = (modifierFlags & NSEventModifierFlagCommand) != 0;
+  id selectedObject = candidate;
+  if (!selectedObject) {
+    return shiftDown || commandDown ? oldSelection : @[];
+  }
 
-  BOOL shiftDown = (modifierFlags & NSEventModifierFlagShift) != 0;
-  BOOL commandDown = (modifierFlags & NSEventModifierFlagCommand) != 0;
-  BOOL selectedNothing = selectedObject == nil;
-
-  // Determine the range of identifiers that should be included in the shift range, if shift is down.
-  NSArray<id> *shiftRange;
   if (shiftDown) {
-    shiftRange = [self _de_shiftRangeAfterSelecting:selectedObject afterOldSelection:oldSelection];
-    // If we didn't get a valid shift range then just append the new selection
-    if (!shiftRange && selectedObject) {
-      shiftRange = [oldSelection arrayByAddingObject:selectedObject];
+    NSArray<id> *shiftRange = [self _de_shiftRangeAfterSelecting:selectedObject afterOldSelection:oldSelection];
+    if (!commandDown) {
+      return shiftRange;
     }
+    // Add the shift range to the selection without duplicating items.
+    return [[oldSelection filter:^BOOL(id obj) {
+      return ![shiftRange containsObject:obj];
+    }] arrayByAddingObjectsFromArray:shiftRange];
   }
 
-  BOOL wasSelected = [oldSelection containsObject:selectedObject];
-  if (commandDown || shiftDown) {
-    if (selectedNothing) {
-      // If you selected nothing, but had a modifier down, we won't change the selection.
-      newSelection = oldSelection;
-    } else if ((!commandDown && shiftDown)) {
-      // If shift is down, but not command, then we want to make the selection the shift range.{
-      newSelection = shiftRange;
-    } else if ((commandDown && shiftDown)) {
-      // If both shift and command are down, then we want to add the shift range to the selection.
-      newSelection = [[oldSelection filter:^BOOL(id obj) {
-        return ![shiftRange containsObject:obj];
-      }] arrayByAddingObjectsFromArray:shiftRange];
-    } else if (!wasSelected) {
-      // Not currently selected, so add it
-      newSelection = [oldSelection arrayByAddingObject:selectedObject];
-    } else {
-      // Remove from our selection
-      newSelection = [oldSelection filter:^BOOL(id candidateObject) {
-        return ![candidateObject isEqual:selectedObject];
-      }];
-    }
-  } else if (selectedNothing) {
-    // If no modifiers down and we selected nothing, then the selection should be cleared.
-    newSelection = @[];
-  } else {
-    newSelection = @[ selectedObject ];
+  if (!commandDown) {
+    return @[ selectedObject ];
   }
-  return newSelection;
+  if (![oldSelection containsObject:selectedObject]) {
+    return [oldSelection arrayByAddingObject:selectedObject];
+  }
+  return [oldSelection filter:^BOOL(id candidateObject) {
+    return ![candidateObject isEqual:selectedObject];
+  }];
 }
 
-- (NSArray<id> *)de_modifiedUnorderedSelectionBySelecting:(id)selectedObject
+- (NSArray<id> *)de_modifiedUnorderedSelectionBySelecting:(nullable id)candidate
                                         afterOldSelection:(NSArray<id> *)oldSelection
                                         overrideSelection:(BOOL)overrideSelection
                                         withModifierFlags:(NSEventModifierFlags)modifierFlags
                                             ignoreCommand:(BOOL)ignoreCommand
 {
-  BOOL selectedNothing = selectedObject == nil;
-  BOOL shiftDown = (modifierFlags & NSEventModifierFlagShift) != 0;
-  BOOL commandDown = (modifierFlags & NSEventModifierFlagCommand) != 0;
-  if (ignoreCommand) {
-    commandDown = NO;
+  const BOOL shiftDown = (modifierFlags & NSEventModifierFlagShift) != 0;
+  const BOOL commandDown = !ignoreCommand && (modifierFlags & NSEventModifierFlagCommand) != 0;
+  id selectedObject = candidate;
+  if (!selectedObject) {
+    return shiftDown || commandDown ? oldSelection : @[];
   }
 
-  BOOL wasSelected = [oldSelection containsObject:selectedObject];
-  NSArray<id> *newSelection;
-
+  const BOOL wasSelected = [oldSelection containsObject:selectedObject];
   if (shiftDown || commandDown) {
-    // If shift or command is down, add/remove to the selection.
+    // Shift or command toggles the selected object.
     if (!wasSelected) {
-      // If hit patch is not yet selected, add it to the selection.
-      newSelection = [oldSelection arrayByAddingObject:selectedObject];
-    } else {
-      // If the patch is already selected, deselect it
-      newSelection = [oldSelection filter:^BOOL(id candidateObject) {
-        return ![candidateObject isEqual:selectedObject];
-      }];
+      return [oldSelection arrayByAddingObject:selectedObject];
     }
-  } else if (selectedNothing) {
-    // If no modifiers down and we selected nothing, then the selection should be cleared.
-    newSelection = @[];
-  } else if (overrideSelection || !wasSelected) {
-    if (selectedObject) {
-      newSelection = @[ selectedObject ];
-    } else {
-      newSelection = @[];
-    }
-  } else {
-    newSelection = oldSelection;
+    return [oldSelection filter:^BOOL(id candidateObject) {
+      return ![candidateObject isEqual:selectedObject];
+    }];
   }
-
-  return newSelection;
+  return overrideSelection || !wasSelected ? @[ selectedObject ] : oldSelection;
 }
 
 - (NSArray *)_de_shiftRangeAfterSelecting:(id)currentSelectedObject afterOldSelection:(NSArray *)oldSelection

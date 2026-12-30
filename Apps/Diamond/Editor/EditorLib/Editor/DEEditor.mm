@@ -236,8 +236,8 @@ struct DEEditorGroupedObserverCallbackInfo {
     _currentContainerLoopIndex = 0;
     _currentContainerLoopCount = 1;
 
-    if (_modelController.composition) {
-      [self modelController:_modelController didFinishLoadingInitialComposition:_modelController.composition];
+    if (DEComposition *const composition = _modelController.composition) {
+      [self modelController:_modelController didFinishLoadingInitialComposition:composition];
     }
 
     _componentUnlinkInfos = [NSMutableArray array];
@@ -870,7 +870,7 @@ struct DEEditorGroupedObserverCallbackInfo {
 
 - (void)setSmartLayout:(BOOL)enabled
              onGroupLayer:(DEPatchInstance *)groupLayer
-        portValuesManager:(DEPortValuesManager *__strong *)portValuesManager
+        portValuesManager:(DEPortValuesManager *_Nonnull __strong *_Nonnull)portValuesManager
   propertyValuesInterface:(id<DECanvasPropertyValuesInterface>)propertyValuesInterface
             bindingsState:(DEPortBindingsState *)bindingsState
 {
@@ -1982,7 +1982,8 @@ static DEPatchContainer *findProperContainer(DEInsertionModel *insertionModel, D
 - (nullable DEWirelessBroadcastState *)wirelessBroadcastStateForCurrentContainer:
   (const DEPatchContainer *const)currentContainer
 {
-  return [DEWirelessBroadcastState stateForContainer:currentContainer composition:_modelController.composition];
+  DEComposition *const composition = _modelController.composition;
+  return composition ? [DEWirelessBroadcastState stateForContainer:currentContainer composition:composition] : nil;
 }
 
 #pragma mark - Misc Actions

@@ -22,7 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class DVCompositionReceiver;
 
 @protocol DVCompositionReceiverDelegate <NSObject>
-- (void)compositionReceiver:(DVCompositionReceiver *)receiver didFailWithError:(nullable NSError *)error;
+- (void)compositionReceiver:(DVCompositionReceiver *)receiver didFailWithError:(NSError *)error;
 - (void)compositionReceiver:(DVCompositionReceiver *)receiver didWritePrototypeToURL:(NSURL *)url;
 @end
 

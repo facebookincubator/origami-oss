@@ -30,10 +30,14 @@
 @class DEValue;
 @class DRImage;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DRPreview : NSObject
 
-+ (void)previewWithURL:(NSURL *)url completion:(void (^)(DRImage *))completionBlock;
-+ (void)previewWithURL:(NSURL *)url queue:(dispatch_queue_t)queue completion:(void (^)(DRImage *))completionBlock;
++ (void)previewWithURL:(NSURL *)url completion:(void (^)(DRImage *_Nullable image))completionBlock;
++ (void)previewWithURL:(NSURL *)url
+                 queue:(dispatch_queue_t)queue
+            completion:(void (^)(DRImage *_Nullable image))completionBlock;
 
 // Avoid this method at all cost
 // If you need to get a preview from a composition or a component check DRPreviewClientService implementation which is safer.
@@ -41,13 +45,15 @@
                           values:(NSDictionary<NSNumber *, DEValue *> *)valuesForPorts
                        resources:(nullable NSArray<DEResourceInfo *> *)resources
                           device:(DEDeviceInfo *)device
-                      completion:(void (^)(DRImage *))completionBlock;
+                      completion:(void (^)(DRImage *_Nullable image))completionBlock;
 
 - (nullable NSString *)preparePreviewWithURL:(NSURL *)url;
 - (BOOL)drawPreviewInContextSync:(CGContextRef)context withSize:(CGSize)size;
 
-@property (nonatomic, readonly, strong) DRView *rendererView;
+@property (nullable, nonatomic, readonly, strong) DRView *rendererView;
 
 - (BOOL)loadCompositionAndPrepareSync:(NSURL *)compositionURL;
 
 @end
+
+NS_ASSUME_NONNULL_END

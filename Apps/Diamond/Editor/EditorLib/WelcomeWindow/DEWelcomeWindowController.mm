@@ -20,12 +20,14 @@
 #import "DEWelcomeWindowComponentResponder.h"
 #import "DEWelcomeWindowViewController.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEWelcomeWindowController () <DEWelcomeWindowComponentResponder>
 @end
 
 @implementation DEWelcomeWindowController
 
-- (instancetype)initWithDelegate:(id<DEWelcomeWindowDelegate>)delegate
+- (nullable instancetype)initWithDelegate:(id<DEWelcomeWindowDelegate>)delegate
 {
   self = [super initWithWindow:nil];
 
@@ -81,3 +83,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

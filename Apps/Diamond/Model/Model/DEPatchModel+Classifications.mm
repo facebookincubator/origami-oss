@@ -76,7 +76,7 @@ static BOOL DEPatchPrototypeIsScreen(NSString *prototype)
   return DEPatchPrototypeIsVirtualSublayer(self.prototype);
 }
 
-- (BOOL)canContainChildLayers:(id<DEMainLookup>)mainLookup
+- (BOOL)canContainChildLayers:(nullable id<DEMainLookup>)mainLookup
 {
   if ([self.prototype isEqualToString:DEPatchPrototypeLayerGroup] ||
       [self.prototype isEqualToString:DEPatchPrototypeYogaGroup] ||

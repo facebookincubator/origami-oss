@@ -24,6 +24,8 @@
 
 @class DEPatchInstance;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @protocol DEGraphPortDotEvents <NSObject>
 
 - (void)draggedPortDot:(NSGestureRecognizer *)gesture
@@ -48,7 +50,7 @@
 
 - (void)doubleClicked:(NSGestureRecognizer *)gesture patch:(DEIdentifier)patch;
 
-- (NSMenu *)menuForPatch:(DEIdentifier)patch;
+- (nullable NSMenu *)menuForPatch:(DEIdentifier)patch;
 
 - (void)mouseDownOnPatch:(NSGestureRecognizer *)gesture patch:(DEIdentifier)patch;
 
@@ -80,4 +82,7 @@
 - (void)repositionPatchWithDelta:(CGPoint)delta forPatch:(DEPatchInstance *)patch;
 
 @end
+
+NS_ASSUME_NONNULL_END
+
 #endif // DE_DEGraphComponentResponder_h

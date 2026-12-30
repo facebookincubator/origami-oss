@@ -116,7 +116,7 @@ NS_INLINE DEPatchPromptRequestOutcome *OutcomeFromShaderResult(DEShaderPatchRequ
 
 #pragma mark - Requests
 
-- (DEShaderPatchRequestManager *)_requestManager
+- (nullable DEShaderPatchRequestManager *)_requestManager
 {
   return _editorInterface.shaderPatchRequestManager;
 }

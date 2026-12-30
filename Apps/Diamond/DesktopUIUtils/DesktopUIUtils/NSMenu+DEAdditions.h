@@ -20,10 +20,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NSMenu (DEAdditions)
 
-// The configure block can be used to configure the item that already exists - e.g. Updating shortcuts
+// The optional configure block can update the existing item (e.g. its shortcut) and must return an item.
 - (void)prependItem:(NSMenuItem *)item
   beforeItemWithAction:(SEL)action
-             configure:(NSMenuItem * (^)(NSMenuItem *before))configure;
+             configure:(NSMenuItem *_Nonnull (^_Nullable)(NSMenuItem *_Nonnull before))configure;
 
 /// Returns a NSMenu with the list of apps that can open for edit an URL
 /// Each NSMenuItem has the representedObject set to the URL of each app, the action and target passed are set to each of these individual menu items.

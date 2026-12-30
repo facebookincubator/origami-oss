@@ -30,10 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @implementation DEFakeKeyboardView
 
-static DEView *_Nullable _emojiBarView(DESoftKeyboardProps *props,
-                                       NSImage *emojiBarImage,
-                                       NSImage *coverImage,
-                                       const CGFloat yPos)
+static DEView *
+_emojiBarView(DESoftKeyboardProps *props, NSImage *emojiBarImage, NSImage *_Nullable coverImage, const CGFloat yPos)
 {
   DEView *emojiBarContainer =
     [[DEView alloc] initWithFrame:NSMakeRect(0, yPos, emojiBarImage.size.width, emojiBarImage.size.height)];
@@ -52,15 +50,16 @@ static DEView *_Nullable _emojiBarView(DESoftKeyboardProps *props,
 
   const CGFloat hideWidth = floor(emojiBarImage.size.width / 2.);
 
-  if (needsToHideEmoji) {
-    NSImageView *hideEmoji = [NSImageView imageViewWithImage:coverImage];
+  NSImage *const cover = coverImage;
+  if (cover && needsToHideEmoji) {
+    NSImageView *hideEmoji = [NSImageView imageViewWithImage:cover];
     [hideEmoji setImageScaling:NSImageScaleAxesIndependently];
     hideEmoji.frame = NSMakeRect(0, 0, hideWidth, emojiBarImage.size.height);
     [emojiBarContainer addSubview:hideEmoji];
   }
 
-  if (needsToHideDict) {
-    NSImageView *hideDict = [NSImageView imageViewWithImage:coverImage];
+  if (cover && needsToHideDict) {
+    NSImageView *hideDict = [NSImageView imageViewWithImage:cover];
     [hideDict setImageScaling:NSImageScaleAxesIndependently];
     hideDict.frame = NSMakeRect(hideWidth, 0, hideWidth, emojiBarImage.size.height);
     [emojiBarContainer addSubview:hideDict];
@@ -69,21 +68,21 @@ static DEView *_Nullable _emojiBarView(DESoftKeyboardProps *props,
   return emojiBarContainer;
 }
 
-static DEFakeKeyboardView *
-_createiOSKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *imageLoader, const BOOL spellcheckEnabled)
+static BOOL _configureiOSKeyboard(DEFakeKeyboardView *kbView,
+                                  DESoftKeyboardProps *props,
+                                  DEFakeKeyboardImageLoader *imageLoader,
+                                  const BOOL spellcheckEnabled)
 {
-  DEFakeKeyboardView *kbView = nil;
-
-  auto baseImage = imageLoader.baseImage;
-  auto variantImage = imageLoader.variantImage;
-  auto emojiBarImage = imageLoader.emojiBarImage;
+  NSImage *const baseImage = imageLoader.baseImage;
+  NSImage *const variantImage = imageLoader.variantImage;
+  NSImage *const emojiBarImage = imageLoader.emojiBarImage;
   const CGFloat emojiBarHeight = emojiBarImage ? emojiBarImage.size.height : 0.;
   CGFloat emojiYPos = 0;
 
   if ([props.type isEqualToString:@"qwerty"]) {
     // We really expect images for both of these here, so if one is missing, just return a nil view.
     if (baseImage == nil || variantImage == nil) {
-      return kbView;
+      return NO;
     }
 
     NSImageView *baseView = [NSImageView imageViewWithImage:baseImage];
@@ -91,13 +90,13 @@ _createiOSKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *imageL
 
     const auto spellcheckBoxSize = spellcheckEnabled ? props.spellcheckBoxHeight : 0.;
 
-    kbView = [[DEFakeKeyboardView alloc]
-      initWithFrame:NSMakeRect(0,
-                               0,
-                               baseImage.size.width,
-                               baseImage.size.height + variantImage.size.height + spellcheckBoxSize + emojiBarHeight)];
-    if (spellcheckEnabled) {
-      NSImageView *spellBox = [NSImageView imageViewWithImage:imageLoader.spellBoxImage];
+    kbView.frame = NSMakeRect(0,
+                              0,
+                              baseImage.size.width,
+                              baseImage.size.height + variantImage.size.height + spellcheckBoxSize + emojiBarHeight);
+    NSImage *const spellBoxImage = spellcheckEnabled ? imageLoader.spellBoxImage : nil;
+    if (spellBoxImage) {
+      NSImageView *spellBox = [NSImageView imageViewWithImage:spellBoxImage];
       [spellBox setImageScaling:NSImageScaleAxesIndependently];
       spellBox.frame = NSMakeRect(0, 0, baseImage.size.width, spellcheckBoxSize);
       [kbView addSubview:spellBox];
@@ -113,17 +112,17 @@ _createiOSKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *imageL
     emojiYPos = spellcheckBoxSize + baseImage.size.height + variantImage.size.height;
   } else if ([props.type isEqualToString:@"number"]) {
     if (baseImage == nil) {
-      return nil;
+      return NO;
     }
 
     NSImageView *baseView = [NSImageView imageViewWithImage:baseImage];
     baseView.frame = NSMakeRect(0, 0, baseImage.size.width, baseImage.size.height);
-    kbView = [[DEFakeKeyboardView alloc] initWithFrame:NSMakeRect(0, 0, baseImage.size.width, baseImage.size.height)];
+    kbView.frame = NSMakeRect(0, 0, baseImage.size.width, baseImage.size.height);
     [kbView addSubview:baseView];
     emojiYPos = baseImage.size.height;
   } else if ([props.type isEqualToString:@"phone"]) {
     if (baseImage == nil) {
-      return nil;
+      return NO;
     }
 
     NSImageView *baseView = [NSImageView imageViewWithImage:baseImage];
@@ -135,22 +134,23 @@ _createiOSKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *imageL
       variantView = [[NSImageView alloc] initWithFrame:NSZeroRect];
     }
 
-    kbView = [[DEFakeKeyboardView alloc]
-      initWithFrame:NSMakeRect(0, 0, baseImage.size.width, baseImage.size.height + emojiBarHeight)];
+    kbView.frame = NSMakeRect(0, 0, baseImage.size.width, baseImage.size.height + emojiBarHeight);
     baseView.frame = NSMakeRect(0, 0, baseImage.size.width, baseImage.size.height);
     [kbView addSubview:baseView];
     variantView.frame = NSMakeRect(
       0, baseImage.size.height - variantImage.size.height, variantImage.size.width, variantImage.size.height);
     [kbView addSubview:variantView];
     emojiYPos = baseImage.size.height;
+  } else {
+    return NO;
   }
 
   if (emojiBarImage) {
-    auto emojiBar = _emojiBarView(props, emojiBarImage, imageLoader.spellBoxImage, emojiYPos);
+    DEView *const emojiBar = _emojiBarView(props, emojiBarImage, imageLoader.spellBoxImage, emojiYPos);
     [kbView addSubview:emojiBar];
   }
 
-  return kbView;
+  return YES;
 }
 
 static CGFloat _factorFromImage(const CGFloat startingWidth, NSImage *baseImage, DEDeviceInfo *device)
@@ -219,21 +219,22 @@ static NSRect _frameForVariantView(const CGFloat currentWidth,
   }
 }
 
-static DEFakeKeyboardView *
-_createAndroidKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *imageLoader, DEDeviceInfo *deviceInfo)
+static BOOL _configureAndroidKeyboard(DEFakeKeyboardView *kbView,
+                                      DESoftKeyboardProps *props,
+                                      DEFakeKeyboardImageLoader *imageLoader,
+                                      DEDeviceInfo *deviceInfo)
 {
   const CGFloat currentWidth = deviceInfo.screenSize.width;
   CGFloat factor = 1.0;
 
-  DEFakeKeyboardView *kbView = [[DEFakeKeyboardView alloc] initWithFrame:NSZeroRect];
   kbView.backgroundColor = [NSColor colorWithWhite:.94 alpha:1.0];
   if ([props.type isEqualToString:@"qwerty"]) {
-    auto baseImage = imageLoader.baseImage;
-    auto variantImage = imageLoader.variantImage;
+    NSImage *const baseImage = imageLoader.baseImage;
+    NSImage *const variantImage = imageLoader.variantImage;
 
     // We really expect images for both of these here, so if one is missing, just return a nil view.
     if (baseImage == nil || variantImage == nil) {
-      return nil;
+      return NO;
     }
 
     NSImageView *baseView = [NSImageView imageViewWithImage:baseImage];
@@ -247,9 +248,9 @@ _createAndroidKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *im
     variantView.frame = _frameForVariantView(currentWidth, factor, baseView.frame, variantImage, deviceInfo);
     [kbView addSubview:variantView];
   } else if ([props.type isEqualToString:@"number"] || [props.type isEqualToString:@"phone"]) {
-    auto baseImage = imageLoader.baseImage;
+    NSImage *const baseImage = imageLoader.baseImage;
     if (baseImage == nil) {
-      return nil;
+      return NO;
     }
 
     NSImageView *baseView = [NSImageView imageViewWithImage:baseImage];
@@ -260,7 +261,7 @@ _createAndroidKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *im
     [kbView addSubview:baseView];
   }
 
-  return kbView;
+  return YES;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame
@@ -272,25 +273,29 @@ _createAndroidKeyboard(DESoftKeyboardProps *props, DEFakeKeyboardImageLoader *im
                                     deviceInfo:(DEDeviceInfo *)deviceInfo
                              spellcheckEnabled:(BOOL)spellcheckEnabled
 {
-  auto imageLoader = [[DEFakeKeyboardImageLoader alloc] initWithSoftKeyboardProps:props];
+  self = [super initWithFrame:NSZeroRect];
+  if (self == nil) {
+    return nil;
+  }
 
+  auto imageLoader = [[DEFakeKeyboardImageLoader alloc] initWithSoftKeyboardProps:props];
+  BOOL didConfigure = NO;
   switch (props.deviceType) {
     case DESoftKeyboardDeviceTypeIPhone:
     case DESoftKeyboardDeviceTypeIPad:
-      self = _createiOSKeyboard(props, imageLoader, spellcheckEnabled);
+      didConfigure = _configureiOSKeyboard(self, props, imageLoader, spellcheckEnabled);
       break;
     case DESoftKeyboardDeviceTypeAndroidPhone:
     case DESoftKeyboardDeviceTypeAndroidTablet:
-      self = _createAndroidKeyboard(props, imageLoader, deviceInfo);
+      didConfigure = _configureAndroidKeyboard(self, props, imageLoader, deviceInfo);
       break;
     case DESoftKeyboardDeviceTypeUnsupported:
-      self = nil;
       break;
     default:
       DE_SWITCH_UNEXPECTED_VALUE_REPORT_AND_ABORT(DESoftKeyboardDeviceType, props.deviceType);
   }
 
-  return self;
+  return didConfigure ? self : nil;
 }
 
 @end

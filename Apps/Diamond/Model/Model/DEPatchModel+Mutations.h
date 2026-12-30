@@ -71,7 +71,8 @@ NS_ASSUME_NONNULL_BEGIN
                   brokeAnyConnections:(nullable BOOL *)brokeAnyConnections;
 - (instancetype)modelByDeletingPatchesWithIdentifiers:(NSArray<NSNumber *> *)patchIdentifiers;
 - (instancetype)modelByDeletingPatchesWithIdentifiers:(NSArray<NSNumber *> *)identifiersArray
-                                outDeletedIdentifiers:(NSSet<NSNumber *> *_Nullable *)outDeletedIdentifiers;
+                                outDeletedIdentifiers:
+                                  (NSSet<NSNumber *> *_Nonnull __autoreleasing *_Nullable)outDeletedIdentifiers;
 - (instancetype)modelWithSubpatches:(NSArray<DEPatchInstance *> *)subpatches;
 - (instancetype)modelByUpdatingLayerHierarchy:(DELayerHierarchy *)layerHierarchy;
 - (instancetype)modelByUpdatingLayerHierarchyRoot:(DELayer *)layerHierarchyRoot;
@@ -83,18 +84,18 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)modelByChangingPrototype:(NSString *)prototype;
 - (instancetype)modelByAddingPortTags;
 - (instancetype)modelByUpdatingPort:(DEPortModel *)port;
-- (instancetype)modelByApplyingEditorData:(DEPatchEditorData *)editorData;
+- (instancetype)modelByApplyingEditorData:(nullable DEPatchEditorData *)editorData;
 - (instancetype)modelWithPosition:(CGPoint)point;
 - (instancetype)modelWithInputs:(NSArray<DEPortModel *> *)inputs;
 - (instancetype)modelWithOutputs:(NSArray<DEPortModel *> *)outputs;
 /// Adds the patchGraph and the layerHierarchy to the current patch.
 /// Uses the selectedPatches and the mutationSource to determine where the new layer hierarchy should be added.
 - (instancetype)modelByMergingGraph:(DEPatchGraph *)patchGraph
-                     layerHierarchy:(DELayerHierarchy *)layerHierarchy
+                     layerHierarchy:(nullable DELayerHierarchy *)layerHierarchy
                 withSelectedPatches:(NSArray<NSNumber *> *)selectedPatches
                   andMutationSource:(DEMutationSource)mutationSource
              insertInsideIfPossible:(const BOOL)insertInsideIfPossible
-                         mainLookup:(id<DEMainLookup>)mainLookup;
+                         mainLookup:(nullable id<DEMainLookup>)mainLookup;
 // Should be scoped to just DEComponent and DEComponentInstance but then could risk not copying
 // inaccessible properties and have side effects, so left in the base class for now.
 - (instancetype)modelWithComponentReference:(DComponentReference *)componentReference;
@@ -115,10 +116,11 @@ NS_ASSUME_NONNULL_BEGIN
  @param staticPortValues the static values for this container. If a value was set statically on an instance input then it will be copied forward to the inner patches.
  @return The new patch model and values to add/remove after ungrouping the component instance
  */
-- (DEComponentUpgradeResult *)modelByDeconstructingInstanceWithIdentifier:(DEIdentifier)patch
-                                                               mainLookup:(id<DEMainLookup>)mainLookup
-                                                        staticValueReader:(id<DEStaticPortValueReader>)staticValueReader
-                                                         outAddedPatchIDs:(NSArray<NSNumber *> **)addedPatchIDs;
+- (DEComponentUpgradeResult *)
+  modelByDeconstructingInstanceWithIdentifier:(DEIdentifier)patch
+                                   mainLookup:(id<DEMainLookup>)mainLookup
+                            staticValueReader:(id<DEStaticPortValueReader>)staticValueReader
+                             outAddedPatchIDs:(NSArray<NSNumber *> *_Nullable __autoreleasing *_Nullable)addedPatchIDs;
 
 /*
  Same as modelByDeconstructingInstanceWithIdentifier but does it to all instances
@@ -132,7 +134,7 @@ NS_ASSUME_NONNULL_BEGIN
   modelByDeconstructingAllInstancesOfComponent:(NSString *)componentPrototype
                                     mainLookup:(id<DEMainLookup>)mainLookup
                              staticValueReader:(id<DEStaticPortValueReader>)staticValueReader
-                              outAddedPatchIDs:(NSArray<NSNumber *> **)addedPatchIDs;
+                              outAddedPatchIDs:(NSArray<NSNumber *> *_Nullable __autoreleasing *_Nullable)addedPatchIDs;
 
 /**
  Replaces the prototype of both self and all instances from the key in replaceblePrototypes to the corresponding value
@@ -151,7 +153,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)modelByChangingName:(NSString *)name;
 - (instancetype)modelByChangingPrototype:(NSString *)prototype;
 - (instancetype)modelByUpdatingPort:(DEPortModel *)port;
-- (instancetype)modelByApplyingEditorData:(DEPatchEditorData *)editorData;
+- (instancetype)modelByApplyingEditorData:(nullable DEPatchEditorData *)editorData;
 - (instancetype)modelWithPosition:(CGPoint)point;
 - (instancetype)modelByChangingInputPortCountTo:(NSUInteger)count;
 - (instancetype)modelWithInputs:(NSArray<DEPortModel *> *)inputs;

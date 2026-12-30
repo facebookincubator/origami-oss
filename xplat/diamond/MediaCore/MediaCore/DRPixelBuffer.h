@@ -22,10 +22,10 @@
 #include <diamond/MediaCore/LockedPixelBuffer.h>
 #endif
 
+#include <diamond/MediaCore/BufferPool.h>
+#include <diamond/MediaCore/PixelBuffer.h>
 #include <diamond/foundation/media_capture_generated.h>
 #include <diamond/foundation/types.h>
-#include <diamond/MediaCore/PixelBuffer.h>
-#include <diamond/MediaCore/BufferPool.h>
 
 /// This class is used mainly as a wrapper of the real pixel buffer and to add a
 /// few extra properties that we need. For example we need to preserve the
@@ -62,7 +62,7 @@ class DRPixelBuffer final {
   DRPixelBuffer(
       const diamond::engine::Integer frame,
       const diamond::engine::CameraType camera,
-      CVImageBufferRef imageBufferRef,
+      CVImageBufferRef _Nonnull imageBufferRef,
       CMTime presentationTime,
       std::shared_ptr<diamond::media::BufferPool> bufferPool,
       bool needsMirroring,

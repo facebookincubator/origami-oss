@@ -85,7 +85,7 @@ using namespace diamond::inspector;
               currentContainer:(DEPatchContainer *)currentContainer
             inspectorSelection:(DEInspectorSelection *)selection
        patchesByPortIdentifier:(const folly::F14FastMap<DEIdentifier, DEPatchInstance *> &)patchesByPortIdentifier
-                   canvasState:(DECanvasStateModel *)canvasState
+                   canvasState:(nullable DECanvasStateModel *)canvasState
              selectedTextRange:(NSRange)selectedTextRange
               bindingsByPortID:(const folly::F14FastMap<DEIdentifier, DEPortBindingModel *> &)bindingsByPortID
 {
@@ -440,7 +440,9 @@ using namespace diamond::inspector;
           rowController:(id<DEInspectorPortRowController>)rowController
 {
   for (NSNumber *portId in values) {
-    [_editorInterface setValue:values[portId] forPort:portId.deIdentifierValue];
+    if (DEValue *value = values[portId]) {
+      [_editorInterface setValue:value forPort:portId.deIdentifierValue];
+    }
   }
   [_editorInterface.modelController.undoManager registerCoalescedUndoWhenSomethingNewChanges];
 }
@@ -451,8 +453,9 @@ using namespace diamond::inspector;
           rowController:(id<DEInspectorPortRowController>)rowController
 {
   for (NSNumber *boxedId in values) {
-    const DEIdentifier portID = boxedId.deIdentifierValue;
-    [_editorInterface setValue:values[boxedId] component:subportIndex forPort:portID];
+    if (DEValue *value = values[boxedId]) {
+      [_editorInterface setValue:value component:subportIndex forPort:boxedId.deIdentifierValue];
+    }
   }
   [_editorInterface.modelController.undoManager registerCoalescedUndoWhenSomethingNewChanges];
 }

@@ -20,6 +20,8 @@
 @class DELayer;
 @class DELayerHierarchy;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEInsertionModel (LayerArrangementMutations)
 
 /** Creates an insertion model which mutates layers with the specified operation
@@ -30,20 +32,25 @@
 /**
  * The layer above this layer will be masked to this layer, if possible. Returns nil on failure.
  */
-- (DEInsertionModel *)createLayerMaskWithLayerId:(DEIdentifier)layerID;
+- (nullable DEInsertionModel *)createLayerMaskWithLayerId:(DEIdentifier)layerID;
 
 // Turns a layer into a mask and masks given layers to it.
-- (DEInsertionModel *)maskLayerID:(DEIdentifier)maskLayerID withMaskedLayerIDs:(NSArray *)maskedLayerIds;
+- (nullable DEInsertionModel *)maskLayerID:(DEIdentifier)maskLayerID withMaskedLayerIDs:(NSArray *)maskedLayerIds;
 
-- (DEInsertionModel *)unsetAsMaskWithLayerId:(DEIdentifier)maskLayerID;
+- (nullable DEInsertionModel *)unsetAsMaskWithLayerId:(DEIdentifier)maskLayerID;
 
 /**
  * The layer will be added to a run of layers being masked that are adjacent
  */
-- (DEInsertionModel *)addToAdjacentMaskWithLayerId:(DEIdentifier)newlyMaskedLayer;
+- (nullable DEInsertionModel *)addToAdjacentMaskWithLayerId:(DEIdentifier)newlyMaskedLayer;
 
-- (DEInsertionModel *)removeFromMaskedLayers:(DEIdentifier)currentlyMaskedLayer;
+- (nullable DEInsertionModel *)removeFromMaskedLayers:(DEIdentifier)currentlyMaskedLayer;
 
-DELayer *findLayerOffsetFromLayer(DELayerHierarchy *lh, DEIdentifier layerId, NSInteger offset, DELayer **outLayer);
+DELayer *_Nullable findLayerOffsetFromLayer(DELayerHierarchy *_Nullable lh,
+                                            DEIdentifier layerId,
+                                            NSInteger offset,
+                                            DELayer *_Nullable __autoreleasing *_Nullable outLayer);
 
 @end
+
+NS_ASSUME_NONNULL_END

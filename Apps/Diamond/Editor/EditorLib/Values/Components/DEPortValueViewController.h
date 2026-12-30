@@ -31,6 +31,8 @@
 @class DEValue;
 @class DEValueFormatter;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @protocol DEPortValueViewControllerDelegate <NSObject>
 
 - (void)closeExtendedValueView;
@@ -44,39 +46,39 @@ D_INIT_AND_NEW_UNAVAILABLE
 D_INIT_WITH_CODER_UNAVAILABLE
 D_INIT_WITH_NIB_NAME_UNAVAILABLE
 
-+ (Class)valueTypeClass:(DEPortModel *)model;
++ (nullable Class)valueTypeClass:(DEPortModel *)model;
 
-// Initializer to create the correct subclass of DEPortValueHostComponentNew based on the type
+// Returns nil if there is no port model or its value is hidden and overrideHiddenValue is NO.
 // TODO: Remove style and add in port view layouts to init
-- (instancetype)initWithPort:(DEPortModel *)model
-                  identifier:(DEIdentifier)identifier
-                     isInput:(BOOL)isInput
-                    location:(DEPortValueLocation)location
-                  customSize:(std::optional<CGSize>)customSize // Pass in size if known or custom
-                bindingModel:(DEPortBindingModel *)bindingModel
-                       style:(const DEPortValueComponentStylingAttributes &)style
-                   component:(NSUInteger)component
-                     editing:(BOOL)editing
-              editingSubport:(NSUInteger)editingSubport
-          currentContainerID:(DEIdentifier)currentContainerID
-             modelController:(DEModelController *)modelController
-                        path:(DEComponentIndexPath *)path
-             resourceManager:(DEResourceManager *)resourceManager
-              valueFormatter:(DEValueFormatter *)valueFormatter
-         overrideHiddenValue:(BOOL)overrideHiddenValue
-         shouldOverrideValue:(BOOL)shouldOverrideValue
-               overrideValue:(DEValue *)overrideValue NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithPort:(nullable DEPortModel *)model
+                           identifier:(DEIdentifier)identifier
+                              isInput:(BOOL)isInput
+                             location:(DEPortValueLocation)location
+                           customSize:(std::optional<CGSize>)customSize // Pass in size if known or custom
+                         bindingModel:(nullable DEPortBindingModel *)bindingModel
+                                style:(const DEPortValueComponentStylingAttributes &)style
+                            component:(NSUInteger)component
+                              editing:(BOOL)editing
+                       editingSubport:(NSUInteger)editingSubport
+                   currentContainerID:(DEIdentifier)currentContainerID
+                      modelController:(nullable DEModelController *)modelController
+                                 path:(DEComponentIndexPath *)path
+                      resourceManager:(nullable DEResourceManager *)resourceManager
+                       valueFormatter:(nullable DEValueFormatter *)valueFormatter
+                  overrideHiddenValue:(BOOL)overrideHiddenValue
+                  shouldOverrideValue:(BOOL)shouldOverrideValue
+                        overrideValue:(nullable DEValue *)overrideValue NS_DESIGNATED_INITIALIZER;
 
-@property (nonatomic, weak) id<DEPortValueViewControllerDelegate> portValueViewControllerDelegate;
+@property (nonatomic, weak, nullable) id<DEPortValueViewControllerDelegate> portValueViewControllerDelegate;
 
-@property (nonatomic, strong) DEValue *value;
+@property (nonatomic, strong, nullable) DEValue *value;
 @property (nonatomic, assign) BOOL isEditing;
 @property (nonatomic, assign) BOOL isExtended;
-@property (nonatomic, strong) NSColor *extendedViewBackgroundColor;
+@property (nonatomic, strong, nullable) NSColor *extendedViewBackgroundColor;
 
 @property (nonatomic, readonly, strong) DEPortModel *port;
 @property (nonatomic, readonly, strong) DEComponentIndexPath *path;
-@property (nonatomic, readonly, weak) DEModelController *modelController;
+@property (nonatomic, readonly, weak, nullable) DEModelController *modelController;
 @property (nonatomic, readonly, assign) BOOL isInput;
 @property (nonatomic, readonly, assign) BOOL isBound;
 @property (nonatomic, readonly, assign) DEPortValueLocation location;
@@ -116,13 +118,15 @@ D_INIT_WITH_NIB_NAME_UNAVAILABLE
 /// The default size for a port model in the given location.
 + (CGSize)defaultSizeForPort:(DEPortModel *)port location:(DEPortValueLocation)location;
 
-- (NSUInteger)componentIndexOfComponentView:(NSView *)view;
-- (DEPortValueViewController *)getPortValueViewControllerForComponentIndex:(NSUInteger)componentIndex;
+- (NSUInteger)componentIndexOfComponentView:(nullable NSView *)view;
+- (nullable DEPortValueViewController *)getPortValueViewControllerForComponentIndex:(NSUInteger)componentIndex;
 
-- (DEPortValueViewController *)copyForExtendedWithResourceManager:(DEResourceManager *)resourceManager
-                                                   valueFormatter:(DEValueFormatter *)valueFormatter
-                                               currentContainerID:(DEIdentifier)currentContainerID
-                                                  modelController:(DEModelController *)modelController
-                                                   componentIndex:(NSUInteger)componentIndex;
+- (nullable DEPortValueViewController *)copyForExtendedWithResourceManager:(nullable DEResourceManager *)resourceManager
+                                                            valueFormatter:(nullable DEValueFormatter *)valueFormatter
+                                                        currentContainerID:(DEIdentifier)currentContainerID
+                                                           modelController:(nullable DEModelController *)modelController
+                                                            componentIndex:(NSUInteger)componentIndex;
 
 @end
+
+NS_ASSUME_NONNULL_END

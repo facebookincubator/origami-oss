@@ -30,7 +30,7 @@ NS_ASSUME_NONNULL_BEGIN
 // This returns a selection that meets this criteria.
 //
 // This method is designed for modifing selection of contiguous elements, such as in the layer hierarchy
-// It allows for shift based ranged select
+// It allows for shift based ranged select. A nil selectedObject clears the selection unless shift or command is held.
 
 - (NSArray<ObjectType> *)de_modifiedContiguousSelectionBySelecting:(nullable ObjectType)selectedObject
                                                  afterOldSelection:(NSArray<ObjectType> *)oldSelection
@@ -39,9 +39,9 @@ NS_ASSUME_NONNULL_BEGIN
 // This method is designed for modifing selection of unordered elements, such as in the graph or canvas
 // It doesn't allow for shift based ranged select as that doesn't make sense in these situations.
 // Instead, command and shift are treated the same, unless ignoreCommand is YES in which case command
-// will be treated as never pressed
+// will be treated as never pressed. A nil selectedObject clears the selection unless shift or command is held.
 
-- (NSArray<ObjectType> *)de_modifiedUnorderedSelectionBySelecting:(ObjectType)selectedObject
+- (NSArray<ObjectType> *)de_modifiedUnorderedSelectionBySelecting:(nullable ObjectType)selectedObject
                                                 afterOldSelection:(NSArray<ObjectType> *)oldSelection
                                                 overrideSelection:(BOOL)overrideSelection
                                                 withModifierFlags:(NSEventModifierFlags)modifierFlags

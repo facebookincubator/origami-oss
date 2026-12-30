@@ -161,7 +161,12 @@ static BOOL writePrototype(const diamond::engine::Patch &patch, DEFlatBuffersJSO
     return NO;
   }
 
-  NSURL *fileURL = [outputURL URLByAppendingPathComponent:[prototype stringByAppendingPathExtension:@"json"]];
+  NSString *const fileName = [prototype stringByAppendingPathExtension:@"json"];
+  if (fileName == nil) {
+    fprintf(stderr, "Error: Invalid prototype filename: %s\n", patch.prototype.c_str());
+    return NO;
+  }
+  NSURL *fileURL = [outputURL URLByAppendingPathComponent:fileName];
   NSError *writeError = nil;
   if (![json writeToURL:fileURL atomically:YES encoding:NSUTF8StringEncoding error:&writeError]) {
     fprintf(
@@ -318,7 +323,7 @@ static int dumpPrototypes(NSURL *outputURL)
   return 0;
 }
 
-int DERunCLI(int argc, char *argv[])
+int DERunCLI(int argc, char *_Nonnull *_Nonnull argv)
 {
   @autoreleasepool {
     NSMutableDictionary<NSString *, NSString *> *args = [NSMutableDictionary new];

@@ -36,6 +36,6 @@
 
 /// Returns the ports that are variant. Either the inputs or outputs depending on the patch
 /// and removing non-variant ports.
-- (NSArray<DEPortModel *> *)variantPorts;
+- (nonnull NSArray<DEPortModel *> *)variantPorts;
 
 @end

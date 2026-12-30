@@ -625,7 +625,7 @@ static CGFloat const kDEViewerParentWindowPadding = 20.f;
 }
 
 - (void)recordController:(DERecordController *)recordController
-  shouldEndRecordingWithCompletion:(void (^)(NSError *, NSURL *))completion
+  shouldEndRecordingWithCompletion:(void (^)(NSError *_Nullable error, NSURL *_Nullable fileURL))completion
 {
   _viewerToolbarController.recordingState = DEToolbarProcessingRecording;
   [_viewerController endRecordingWithCompletion:completion];
@@ -672,7 +672,7 @@ static CGFloat const kDEViewerParentWindowPadding = 20.f;
 }
 
 - (void)recordController:(DERecordController *)recordController
-  shouldEndShowingReviewView:(DERecordReviewView *)recordReviewView
+  shouldEndShowingReviewView:(nullable DERecordReviewView *)recordReviewView
 {
   // Remove the record review view from the main viewer view.
   [recordReviewView removeFromSuperview];
@@ -682,7 +682,7 @@ static CGFloat const kDEViewerParentWindowPadding = 20.f;
 }
 
 - (void)recordController:(DERecordController *)recordController
-  zipDocumentWithCallback:(void (^)(NSURL *zipURL, NSError *zipError))callback
+  zipDocumentWithCallback:(void (^)(NSURL *_Nullable zipURL, NSError *_Nullable zipError))callback
 {
   [_editor zipDocumentWithCallback:callback];
 }

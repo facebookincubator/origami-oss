@@ -55,12 +55,12 @@ typedef void (^DEResponseBlock_t)(diamond::engine::WireEditorResponse);
 
 @interface DRPreviewImplementation : NSObject
 - (void)cleanupCache;
-- (void)previewWithURL:(NSURL *)compositionURL completion:(void (^)(DRImage *))completionBlock;
+- (void)previewWithURL:(NSURL *)compositionURL completion:(void (^)(DRImage *_Nullable))completionBlock;
 - (void)previewRootOfComposition:(DEComposition *)composition
                           values:(NSDictionary<NSNumber *, DEValue *> *)valuesForPorts
                        resources:(nullable NSArray<DEResourceInfo *> *)resources
                           device:(DEDeviceInfo *)device
-                      completion:(void (^)(DRImage *))completionBlock;
+                      completion:(void (^)(DRImage *_Nullable))completionBlock;
 - (void)preparePreviewWithURL:(NSURL *)url completion:(void (^)(BOOL, NSString *_Nullable))completion;
 - (void)drawPreviewInContext:(CGContextRef)context
                     withSize:(CGSize)deviceSize
@@ -233,7 +233,7 @@ typedef void (^DEResponseBlock_t)(diamond::engine::WireEditorResponse);
                 }];
 }
 
-- (void)previewWithURL:(NSURL *)compositionURL completion:(void (^)(DRImage *))completionBlock
+- (void)previewWithURL:(NSURL *)compositionURL completion:(void (^)(DRImage *_Nullable))completionBlock
 {
   [self _deserializeComposition:compositionURL
                      completion:^(BOOL isPreviewAvailable, NSString *_Nullable deviceKey) {
@@ -254,7 +254,7 @@ typedef void (^DEResponseBlock_t)(diamond::engine::WireEditorResponse);
                           values:(NSDictionary<NSNumber *, DEValue *> *)valuesForPorts
                        resources:(nullable NSArray<DEResourceInfo *> *)resources
                           device:(DEDeviceInfo *)device
-                      completion:(void (^)(DRImage *))completionBlock
+                      completion:(void (^)(DRImage *_Nullable))completionBlock
 {
   [self _renderComposition:composition
                     values:valuesForPorts
@@ -415,7 +415,7 @@ typedef void (^DEResponseBlock_t)(diamond::engine::WireEditorResponse);
   return _previewImpl;
 }
 
-+ (void)previewWithURL:(NSURL *)url completion:(void (^)(DRImage *))completionBlock
++ (void)previewWithURL:(NSURL *)url completion:(void (^)(DRImage *_Nullable))completionBlock
 {
   DRPreviewImplementation *impl = [[DRPreviewImplementation alloc] init];
   [impl previewWithURL:url
@@ -427,7 +427,9 @@ typedef void (^DEResponseBlock_t)(diamond::engine::WireEditorResponse);
             }];
 }
 
-+ (void)previewWithURL:(NSURL *)url queue:(dispatch_queue_t)queue completion:(void (^)(DRImage *))completionBlock
++ (void)previewWithURL:(NSURL *)url
+                 queue:(dispatch_queue_t)queue
+            completion:(void (^)(DRImage *_Nullable))completionBlock
 {
   DRPreviewImplementation *impl = [[DRPreviewImplementation alloc] init];
   dispatch_async(queue, ^{
@@ -445,7 +447,7 @@ typedef void (^DEResponseBlock_t)(diamond::engine::WireEditorResponse);
                           values:(NSDictionary<NSNumber *, DEValue *> *)valuesForPorts
                        resources:(nullable NSArray<DEResourceInfo *> *)resources
                           device:(DEDeviceInfo *)device
-                      completion:(void (^)(DRImage *))completionBlock
+                      completion:(void (^)(DRImage *_Nullable))completionBlock
 {
   dispatch_queue_t renderQueue = dispatch_queue_create("com.facebook.Diamond.ql.render", NULL);
   DRPreviewImplementation *impl = [[DRPreviewImplementation alloc] initWithRendererQueue:renderQueue];
@@ -522,7 +524,7 @@ typedef void (^DEResponseBlock_t)(diamond::engine::WireEditorResponse);
   return success;
 }
 
-- (DRView *)rendererView
+- (nullable DRView *)rendererView
 {
   return [self _previewImplementation].renderer.outputView;
 }

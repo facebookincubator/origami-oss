@@ -88,11 +88,12 @@ NS_ASSUME_NONNULL_BEGIN
     [contextMenu addItem:enterComponent];
   }
 
-  if ([helper.delegate contextMenuCanAddComponentToLibrary:component]) {
+  NSString *addTitle = [helper.delegate contextMenuCanAddComponentToLibrary:component]
+    ? [helper.delegate contextMenuTitleForAddComponentToLibrary:component]
+    : nil;
+  if (addTitle) {
     [contextMenu addItem:NSMenuItem.separatorItem];
-    [contextMenu addItem:[NSMenuItem itemWithTitle:[helper.delegate contextMenuTitleForAddComponentToLibrary:component]
-                                            action:@selector(addComponentToLibrary:)
-                                            target:helper]];
+    [contextMenu addItem:[NSMenuItem itemWithTitle:addTitle action:@selector(addComponentToLibrary:) target:helper]];
     [contextMenu addItem:[NSMenuItem itemWithTitle:NSLocalizedString(@"Add to Other Library\u2026", nil)
                                             action:@selector(addComponentToOtherLibrary:)
                                             target:helper]];

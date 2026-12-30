@@ -456,9 +456,9 @@ static BOOL DEURLHasSupportedScheme(NSURL *const url)
 
 #pragma mark - Write
 
-- (void)setJSON:(id)json withWritingOptions:(NSJSONWritingOptions)writingOptions
+- (void)setJSON:(nullable id)unstructuredValue withWritingOptions:(NSJSONWritingOptions)writingOptions
 {
-  json = [self _convertFromUnstructuredValue:json];
+  id const json = [self _convertFromUnstructuredValue:unstructuredValue];
 
   // default string if no unstructured data
   NSString *JSONString = @"";

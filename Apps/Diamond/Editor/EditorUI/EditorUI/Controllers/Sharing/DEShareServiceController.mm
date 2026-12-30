@@ -119,7 +119,7 @@ NS_ASSUME_NONNULL_BEGIN
   DEReportMustFixIfNotMainThread();
 
   auto __weak weakSelf = self;
-  [_editorController zipDocumentWithCallback:^(NSURL *zipURL, NSError *zipError) {
+  [_editorController zipDocumentWithCallback:^(NSURL *_Nullable zipURL, NSError *_Nullable zipError) {
     [weakSelf _didZipDocumentAtURL:zipURL error:zipError completion:completion];
   }];
 }

@@ -40,11 +40,19 @@
                         serializedDevice:(NSDictionary *)serializedDevice
                           replyImageData:(void (^)(NSData *_Nullable))reply
 {
-  // We just need to pass this parameter as nonnull.
-  auto resourceDestination = [NSURL URLWithString:@"/"];
-  // The first step we need to do is convert the serialized data into a composition.
-  DEPatchPasteboard *info = [DEPatchPasteboard patchPasteboardWithData:compData
-                                                   resourceDestination:resourceDestination];
+  // The deserializer requires a resource destination even when there are no resources.
+  NSURL *const resourceDestination = [NSURL URLWithString:@"/"];
+  if (resourceDestination == nil) {
+    reply(nil);
+    return;
+  }
+
+  DEPatchPasteboard *const info = [DEPatchPasteboard patchPasteboardWithData:compData
+                                                         resourceDestination:resourceDestination];
+  if (info == nil) {
+    reply(nil);
+    return;
+  }
 
   // Create a fake root with our graph and hierarchy.
   auto fakeRoot = [DERoot rootWithIdentifier:DEIdentifierInvalid patchGraph:info.graph layerHierarchy:info.hierarchy];
@@ -61,22 +69,26 @@
 
   auto *const composition = [[DEComposition alloc] initWithRoot:fakeRoot
                                        legacyDocumentComponents:components
-                                       legacyExternalComponents:info.externalComponents
+                                       legacyExternalComponents:info.externalComponents ?: @{}
                                             componentSourceUUID:[DComponentReferenceSourceUUID empty]];
 
-  auto device = [[DEDeviceInfo alloc] initWithSerializedRepresentation:serializedDevice];
+  DEDeviceInfo *const device = [[DEDeviceInfo alloc] initWithSerializedRepresentation:serializedDevice];
+  if (device == nil) {
+    reply(nil);
+    return;
+  }
   dispatch_async(dispatch_get_main_queue(), ^{
     [DRPreview previewRootOfComposition:composition
-                                 values:info.values
-                              resources:info.resources
-                                 device:device
-                             completion:^(DRImage *image) {
-                               if (!image) {
-                                 reply(nil);
-                               } else {
-                                 reply([image dataRepresentation]);
-                               }
-                             }];
+      values:info.values ?: @{}
+      resources:info.resources
+      device:device
+      completion:^(DRImage *_Nullable image) {
+        if (!image) {
+          reply(nil);
+        } else {
+          reply([image dataRepresentation]);
+        }
+      }];
   });
 }
 

@@ -213,11 +213,12 @@ using namespace diamond;
                });
 
              // Transform these std::vectors to NSArrays
-             NSArray *backwardsEdges = NSArrayWriter(response.backwardsEdges, connectionModelFromWireConnection);
-             NSArray *errorPatches =
+             NSArray<DEConnectionModel *> *backwardsEdges =
+               NSArrayWriter(response.backwardsEdges, connectionModelFromWireConnection);
+             NSArray<NSNumber *> *errorPatches =
                NSArrayWriter(response.errorPatches, [](const engine::ID &patchID) { return @(patchID); });
 
-             NSArray *logMessages =
+             NSArray<DELogMessage *> *logMessages =
                NSArrayWriter(response.consoleLogMessages, [](const engine::WireConsoleMessage msg) {
                  return [[DELogMessage alloc]
                    initWithPatchPath:[DEPatchIndexPathModel modelWithEnginePatchIndexPath:msg.patchPath]

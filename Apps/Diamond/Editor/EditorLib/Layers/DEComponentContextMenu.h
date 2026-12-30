@@ -38,7 +38,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)contextMenuAddComponentToOtherLibrary:(DEComponent *)component;
 - (void)contextMenuDeleteComponent:(DEComponent *)component;
 - (BOOL)contextMenuCanAddComponentToLibrary:(DEComponent *)component;
-- (NSString *)contextMenuTitleForAddComponentToLibrary:(DEComponent *)component;
+- (nullable NSString *)contextMenuTitleForAddComponentToLibrary:(DEComponent *)component;
 
 @end
 

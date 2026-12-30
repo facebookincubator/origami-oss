@@ -113,7 +113,7 @@ static const std::vector<_DENormalToSpecialKeyPair> &_normalToSpecialKeyLUT(void
   return nil;
 }
 
-+ (NSString *)stringFromFunctionKey:(NSString *)string
++ (nullable NSString *)stringFromFunctionKey:(nullable NSString *)string
 {
   if (string.length == 1) {
     const auto &lut = _normalToSpecialKeyLUT();

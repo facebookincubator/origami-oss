@@ -53,7 +53,8 @@ struct DEStateBeforeChanges {
 
   const DEStateBeforeChanges stateBeforeChanges = [self _stateBeforeChangesAfterRevision:revision];
   DEComposition *const compositionAtRevision = stateBeforeChanges.composition;
-  if (!compositionAtRevision) {
+  DEComposition *const currentComposition = self.composition;
+  if (!compositionAtRevision || !currentComposition) {
     return [DECompositionChangesSinceRevision resyncRequiredAtRevision:currentRevision];
   }
   NSDictionary<NSNumber *, id> *const valuesAtRevision = stateBeforeChanges.portValuesBefore;
@@ -75,7 +76,7 @@ struct DEStateBeforeChanges {
     changesFromRevision:revision
              toRevision:currentRevision
         compositionDiff:[DECompositionDiff diffChangesFromComposition:compositionAtRevision
-                                                        toComposition:self.composition]
+                                                        toComposition:currentComposition]
        portValueChanges:portValueChanges];
 }
 
@@ -85,8 +86,12 @@ struct DEStateBeforeChanges {
 
   DECompositionChangeLog *const changeLog = self.changeLog;
   if (revision == changeLog.revision) {
+    DEComposition *const composition = self.composition;
+    if (!composition) {
+      return nil;
+    }
     return [[DEDocumentStateAtRevision alloc] initWithRevision:revision
-                                                   composition:self.composition
+                                                   composition:composition
                                               staticPortValues:self.portValuesManager.staticPortValues
                                                 changedPortIDs:[NSSet set]];
   }

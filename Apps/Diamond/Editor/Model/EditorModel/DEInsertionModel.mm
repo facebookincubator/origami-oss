@@ -166,7 +166,7 @@ NS_ASSUME_NONNULL_BEGIN
                   deletedComponents:self.deletedComponents];
 }
 
-- (instancetype)insertionModelWithValues:(NSDictionary<NSNumber *, DEValue *> *)values
+- (instancetype)insertionModelWithValues:(nullable NSDictionary<NSNumber *, DEValue *> *)values
 {
   return [self.class modelWithPatch:self.patch
                              values:values

@@ -37,9 +37,9 @@ public:
 
   std::optional<std::vector<diamond::engine::Touch>> dequeueNextTouches() override;
 
-  void touchesBegan(NSSet<UITouch *> *touches);
-  void touchesEnded(NSSet<UITouch *> *touches);
-  void touchesMoved(NSSet<UITouch *> *touches);
+  void touchesBegan(NSSet<UITouch *> *_Nonnull touches);
+  void touchesEnded(NSSet<UITouch *> *_Nonnull touches);
+  void touchesMoved(NSSet<UITouch *> *_Nonnull touches);
 
   /// If the renderer has an offset we also need to account for this on the pointer event manager.
   void setOffset(const diamond::engine::Point &offset);
@@ -54,8 +54,8 @@ private:
   engine::Float scaleFactor_ {1.0};
   engine::Point offset_ {engine::PointZero};
 
-  void processTouchesForEngine_(NSSet<UITouch *> *touches);
-  engine::Point touchLocation_(UITouch *touch);
+  void processTouchesForEngine_(NSSet<UITouch *> *_Nonnull touches);
+  engine::Point touchLocation_(UITouch *_Nonnull touch);
 };
 } // namespace diamond::client::apple
 

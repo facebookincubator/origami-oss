@@ -228,7 +228,7 @@ inline bool operator==(const CGRect &a, const CGRect &b)
   [self _setStatesNeedUpdate];
 }
 
-- (void)setDevice:(DEDeviceInfo *)device
+- (void)setDevice:(nullable DEDeviceInfo *)device
 {
   DSetterReturnIfEqualObjects(_device, device);
   _device = device;

@@ -16,22 +16,25 @@
 
 #import <EditorLib/DEEditorSurfaceViewController.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEEditorSurfaceViewController (Internal)
 
-// These are all the properties under the Updates section of DEEditorSurfaceViewController.h
-// We make them readwrite so the root editor can set them without allowing surfaces to
-@property (nonatomic, readwrite, copy) DEPatchContainer *currentContainer;
-@property (nonatomic, readwrite, copy) DEEditorFocus *focus;
-@property (nonatomic, readwrite, copy) DEWirelessBroadcastState *wirelessBroadcastState;
-@property (nonatomic, readwrite, copy) DEPortBindingsState *bindingsState;
-@property (nonatomic, readwrite, copy) DELayerToPatchesState *layerToPatchesState;
-@property (nonatomic, readwrite, copy) DECanvasStateModel *canvasState;
-@property (nonatomic, readwrite, copy) DEDeviceInfo *device;
-@property (nonatomic, readwrite, copy) NSString *deviceColor;
-@property (nonatomic, readwrite, copy) DESystemLookup *systemLookup;
-@property (nonatomic, readwrite, copy) DEPatchPrototypeNameLookup *prototypeNameLookup;
-@property (nonatomic, readwrite, copy) NSDictionary<NSNumber *, NSArray<DEValue *> *> *observedLoopValues;
+// These are readwrite here so only the root editor publishes updates.
+@property (nullable, nonatomic, readwrite, copy) DEPatchContainer *currentContainer;
+@property (nullable, nonatomic, readwrite, copy) DEEditorFocus *focus;
+@property (nullable, nonatomic, readwrite, copy) DEWirelessBroadcastState *wirelessBroadcastState;
+@property (nullable, nonatomic, readwrite, copy) DEPortBindingsState *bindingsState;
+@property (nullable, nonatomic, readwrite, copy) DELayerToPatchesState *layerToPatchesState;
+@property (nullable, nonatomic, readwrite, copy) DECanvasStateModel *canvasState;
+@property (nullable, nonatomic, readwrite, copy) DEDeviceInfo *device;
+@property (nullable, nonatomic, readwrite, copy) NSString *deviceColor;
+@property (nullable, nonatomic, readwrite, copy) DESystemLookup *systemLookup;
+@property (nullable, nonatomic, readwrite, copy) DEPatchPrototypeNameLookup *prototypeNameLookup;
+@property (nullable, nonatomic, readwrite, copy) LoopValues *observedLoopValues;
 @property (nonatomic, readwrite, assign) BOOL interfaceHidden;
-@property (nonatomic, readwrite, copy) DIdentifierDictionary<NSNumber *> *evaluationTimes;
+@property (nullable, nonatomic, readwrite, copy) DIdentifierDictionary<NSNumber *> *evaluationTimes;
 
 @end
+
+NS_ASSUME_NONNULL_END

@@ -71,7 +71,7 @@ NSArray<NSString *> *DEMCPPortKeys(NSArray<DEPortModel *> *ports, NSString *unna
   NSDictionary<NSNumber *, DEValue *> *_staticPortValues;
   id<DEMCPIdentifierNames> _identifierRegistry;
   DEMCPValueEncoder *_valueEncoder;
-  DECommentMembership *_commentMembership;
+  DECommentMembership *_Nullable _commentMembership;
   id<DEPatchTypeVarianceResolver> _Nullable _typeVarianceResolver;
   /// The vector patches that bind components of layer ports; folded into those ports instead of listed.
   NSSet<NSNumber *> *_hiddenVectorPatchIDs;
@@ -81,7 +81,7 @@ NSArray<NSString *> *DEMCPPortKeys(NSArray<DEPortModel *> *ports, NSString *unna
                  staticPortValues:(NSDictionary<NSNumber *, DEValue *> *)staticPortValues
                identifierRegistry:(id<DEMCPIdentifierNames>)identifierRegistry
                      valueEncoder:(DEMCPValueEncoder *)valueEncoder
-                commentMembership:(DECommentMembership *)commentMembership
+                commentMembership:(nullable DECommentMembership *)commentMembership
              typeVarianceResolver:(nullable id<DEPatchTypeVarianceResolver>)typeVarianceResolver
 {
   self = [super init];

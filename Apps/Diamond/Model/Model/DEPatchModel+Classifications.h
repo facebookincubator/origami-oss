@@ -35,7 +35,7 @@ typedef NS_ENUM(NSUInteger, DEPatchContainerType) {
 
 - (BOOL)isVirtualLayer;
 
-- (BOOL)canContainChildLayers:(id<DEMainLookup>)mainLookup;
+- (BOOL)canContainChildLayers:(nullable id<DEMainLookup>)mainLookup;
 
 - (BOOL)shouldShowSubtitleInPatch;
 

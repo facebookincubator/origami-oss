@@ -262,7 +262,6 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   PatchIndexPath _editingTextLayerPath;
   UITextField *_Nullable _textField;
   DVSoftKeyboardAnimator *_Nullable _softKeyboardAnimator;
-  UIView *_Nullable _fakeSoftKeyboardView;
   CGFloat _viewerScale;
 
   DeviceOrientation _deviceOrientation;
@@ -285,7 +284,7 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   BOOL _shownTips;
 
   NSString *_deviceIdentifier;
-  UIActivityIndicatorView *_loadingIndicator;
+  UIActivityIndicatorView *_Nullable _loadingIndicator;
 
   std::shared_ptr<DeviceClient> _deviceClient;
   std::shared_ptr<KeyEventManagerImpl> _keyEventManager;
@@ -356,8 +355,8 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   [[NSNotificationCenter defaultCenter] removeObserver:self];
   [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
   [[NSFileManager defaultManager] removeItemAtURL:_cacheDirectoryURL error:nil];
-  if (_temporaryBundleURL) {
-    [[NSFileManager defaultManager] removeItemAtURL:_temporaryBundleURL error:nil];
+  if (NSURL *temporaryBundleURL = _temporaryBundleURL) {
+    [[NSFileManager defaultManager] removeItemAtURL:temporaryBundleURL error:nil];
   }
 }
 
@@ -398,12 +397,13 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   _localRendererClientChannel->connect(_localEngineChannel);
   rendererBridge->addChannel(_localEngineChannel);
 
-  _rendererEngineBridge = [[DRRendererEngineBridge alloc] initWithChannel:_localRendererClientChannel
-                                                              engineQueue:_engineBridge.engineQueue
-                                                      engineCallbackQueue:engineCallbackQueue];
+  DRRendererEngineBridge *const bridge = [[DRRendererEngineBridge alloc] initWithChannel:_localRendererClientChannel
+                                                                             engineQueue:_engineBridge.engineQueue
+                                                                     engineCallbackQueue:engineCallbackQueue];
+  _rendererEngineBridge = bridge;
 
   auto __weak weakSelf = self;
-  [self _createRendererWithBridge:_rendererEngineBridge
+  [self _createRendererWithBridge:bridge
                            remote:NO
                        completion:^(DRRenderer *_Nullable renderer) {
                          [weakSelf _didCreateLocalRenderer:renderer];
@@ -412,12 +412,13 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 - (void)_didCreateLocalRenderer:(nullable DRRenderer *)renderer
 {
-  if (renderer == nil || _prototypeURL == nil) {
+  NSURL *const prototypeURL = _prototypeURL;
+  if (renderer == nil || prototypeURL == nil) {
     return;
   }
   _renderer = renderer;
   [self _attachRendererView];
-  [self _finishLoadingPrototypeAtURL:_prototypeURL];
+  [self _finishLoadingPrototypeAtURL:prototypeURL];
 }
 
 - (void)_didCreateRemoteRenderer:(nullable DRRenderer *)renderer
@@ -528,14 +529,15 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 {
   _deviceClient = IDeviceClientFactory::createDeviceClient(DeviceClientType::Viewer, nullptr);
   _keyEventManager = std::dynamic_pointer_cast<KeyEventManagerImpl>(_deviceClient->keyEventManager());
-  _evaluator = [[DREvaluator alloc] initWithRendererBridge:bridge deviceClient:_deviceClient];
-  _evaluator.selfishlyUtilizeEngineForFPS = YES;
-  _evaluator.isRemote = remote;
+  DREvaluator *const evaluator = [[DREvaluator alloc] initWithRendererBridge:bridge deviceClient:_deviceClient];
+  _evaluator = evaluator;
+  evaluator.selfishlyUtilizeEngineForFPS = YES;
+  evaluator.isRemote = remote;
 
   NSURL *const cacheDirectoryURL = _cacheDirectoryURL;
   auto __weak weakSelf = self;
   [DRRendererFactory createRendererOfClass:[DRRendererFactory preferredRendererClass]
-                             withEvaluator:_evaluator
+                             withEvaluator:evaluator
                                 completion:^(DRRenderer *_Nullable renderer) {
                                   renderer.delegate = weakSelf;
                                   renderer.textInputDelegate = weakSelf;
@@ -581,20 +583,22 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   }
 
   // A fake view animated along with the real keyboard tells the engine about the keyboard animation.
-  _fakeSoftKeyboardView = [[UIView alloc] initWithFrame:CGRectMake(0, root.bounds.size.height + 1000., 1, 1)];
-  _fakeSoftKeyboardView.backgroundColor = UIColor.clearColor;
-  _softKeyboardAnimator = [DVSoftKeyboardAnimator animatorWithView:_fakeSoftKeyboardView];
-  [root addSubview:_fakeSoftKeyboardView];
+  UIView *const fakeSoftKeyboardView =
+    [[UIView alloc] initWithFrame:CGRectMake(0, root.bounds.size.height + 1000., 1, 1)];
+  fakeSoftKeyboardView.backgroundColor = UIColor.clearColor;
+  _softKeyboardAnimator = [DVSoftKeyboardAnimator animatorWithView:fakeSoftKeyboardView];
+  [root addSubview:fakeSoftKeyboardView];
 
-  _loadingIndicator =
+  UIActivityIndicatorView *const loadingIndicator =
     [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
-  _loadingIndicator.color = UIColor.whiteColor;
-  _loadingIndicator.hidesWhenStopped = YES;
-  _loadingIndicator.translatesAutoresizingMaskIntoConstraints = NO;
-  [root addSubview:_loadingIndicator];
+  _loadingIndicator = loadingIndicator;
+  loadingIndicator.color = UIColor.whiteColor;
+  loadingIndicator.hidesWhenStopped = YES;
+  loadingIndicator.translatesAutoresizingMaskIntoConstraints = NO;
+  [root addSubview:loadingIndicator];
   [NSLayoutConstraint activateConstraints:@[
-    [_loadingIndicator.centerXAnchor constraintEqualToAnchor:root.centerXAnchor],
-    [_loadingIndicator.centerYAnchor constraintEqualToAnchor:root.centerYAnchor],
+    [loadingIndicator.centerXAnchor constraintEqualToAnchor:root.centerXAnchor],
+    [loadingIndicator.centerYAnchor constraintEqualToAnchor:root.centerYAnchor],
   ]];
 
   self.view = root;
@@ -1286,18 +1290,19 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
          spellcheckEnabled:(BOOL)spellcheckEnabled
               forLayerPath:(const PatchIndexPath &)layerPath
 {
-  _textField = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, 100, 44)];
-  _textField.delegate = self;
-  _textField.text = initialText;
-  _textField.keyboardType = DVKeyboardType(keyboardType);
-  _textField.keyboardAppearance = DVKeyboardAppearance(theme);
-  _textField.spellCheckingType = spellcheckEnabled ? UITextSpellCheckingTypeYes : UITextSpellCheckingTypeNo;
-  _textField.alpha = 0.01;
-  _textField.autocorrectionType = UITextAutocorrectionTypeNo;
+  UITextField *const textField = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, 100, 44)];
+  _textField = textField;
+  textField.delegate = self;
+  textField.text = initialText;
+  textField.keyboardType = DVKeyboardType(keyboardType);
+  textField.keyboardAppearance = DVKeyboardAppearance(theme);
+  textField.spellCheckingType = spellcheckEnabled ? UITextSpellCheckingTypeYes : UITextSpellCheckingTypeNo;
+  textField.alpha = 0.01;
+  textField.autocorrectionType = UITextAutocorrectionTypeNo;
   _editingTextLayerPath = layerPath;
-  [self.view addSubview:_textField];
-  [_textField becomeFirstResponder];
-  [_textField addTarget:self action:@selector(_textDidChange:) forControlEvents:UIControlEventEditingChanged];
+  [self.view addSubview:textField];
+  [textField becomeFirstResponder];
+  [textField addTarget:self action:@selector(_textDidChange:) forControlEvents:UIControlEventEditingChanged];
 
   // The initial text goes out with any other input changes.
   const PatchIndexPath path = layerPath;
@@ -1354,7 +1359,8 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField
 {
-  if (textField == _textField) {
+  UITextField *const activeTextField = _textField;
+  if (textField == activeTextField) {
     const PatchIndexPath path = _editingTextLayerPath;
     const int64_t nextFrame = _renderer.nextFrameNumber;
     [_evaluator threadSafeAccessUserInput:^(id<DRRendererUserInput> input) {
@@ -1366,7 +1372,8 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
 
 - (void)_textDidChange:(UITextField *)sender
 {
-  if (sender != _textField) {
+  UITextField *const activeTextField = _textField;
+  if (sender != activeTextField) {
     return;
   }
   NSString *const text = sender.text ?: @"";
@@ -1479,9 +1486,13 @@ DeviceOrientation DVDeviceOrientation(UIDeviceOrientation orientation, DeviceOri
   NSFileHandle *handle = _mirroredFontHandles[fileName];
   if (handle == nil) {
     // First chunk: replace any stale copy so the cache matches what Studio sends now.
+    NSString *const path = fontURL.path;
+    if (path == nil) {
+      return;
+    }
     [fileManager removeItemAtURL:fontURL error:nil];
-    [fileManager createFileAtPath:fontURL.path contents:nil attributes:nil];
-    handle = [NSFileHandle fileHandleForWritingAtPath:fontURL.path];
+    [fileManager createFileAtPath:path contents:nil attributes:nil];
+    handle = [NSFileHandle fileHandleForWritingAtPath:path];
     if (handle == nil) {
       return;
     }

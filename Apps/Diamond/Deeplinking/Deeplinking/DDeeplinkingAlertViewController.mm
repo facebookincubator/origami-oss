@@ -28,7 +28,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @implementation DDeeplinkingAlertViewController
 
-
 - (void)showAlertWithTitle:(NSString *)messageTitle
                    message:(NSString *)messageText
                 completion:(void (^_Nullable)())completion
@@ -84,7 +83,6 @@ NS_ASSUME_NONNULL_BEGIN
   callback(progressIndicator, alert);
 }
 
-
 - (void)showAuthenticationErrorAlert
 {
   NSString *messageTitle = NSLocalizedString(@"Unable to log in", @"cannot log in title");
@@ -96,8 +94,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)showAlertWithError:(NSError *_Nullable)error completion:(void (^_Nullable)())completion
 {
-  if (error) {
-    [[NSAlert alertWithError:error] runModal];
+  if (NSError *const alertError = error) {
+    [[NSAlert alertWithError:alertError] runModal];
   }
   DESafeCallBlock(completion);
 }

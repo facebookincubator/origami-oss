@@ -58,7 +58,7 @@ D_INIT_WITH_CODER_UNAVAILABLE
 
 - (void)selectCableAtPoint:(NSPoint)point;
 - (void)highlightCableIfIntersectsRectangle:(CGRect)patchRect;
-- (void)updateWithFocus:(DEEditorFocus *)focus;
+- (void)updateWithFocus:(nullable DEEditorFocus *)focus;
 
 @end
 

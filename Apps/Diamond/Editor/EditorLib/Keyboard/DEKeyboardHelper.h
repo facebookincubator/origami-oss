@@ -52,7 +52,8 @@ extern NSDictionary<NSNumber *, NSNumber *> *const modifierKeyCodeToNSEventFlag;
 + (NSEventModifierFlags)specialModifiersFlags;
 + (NSString *)removeModifierFlag:(NSEventModifierFlags)modifierFlags fromString:(NSString *)string;
 + (DEKeyboardShortcutTupple)shortcutFromString:(NSString *)string;
-+ (NSString *)stringFromFunctionKey:(NSString *)string;
+/// Converts a function key to its display string, or returns the input unchanged (including nil).
++ (nullable NSString *)stringFromFunctionKey:(nullable NSString *)string;
 + (NSString *)functionKeyFromString:(NSString *)string;
 + (nullable NSString *)getModifierDown:(NSEvent *)event;
 @end

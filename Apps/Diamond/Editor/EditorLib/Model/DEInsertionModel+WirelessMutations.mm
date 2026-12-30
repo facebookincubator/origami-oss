@@ -41,10 +41,10 @@
 
 @implementation DEInsertionModel (WirelessMutations)
 
-- (instancetype)modelWithWirelessReceiver:(DEIdentifier)receiverId
-              connectedToLocalBroadcaster:(DEIdentifier)broadcasterId
-                             patchLibrary:(DEPatchLibrary *)patchLibrary
-                              composition:(DEComposition *)composition
+- (nullable instancetype)modelWithWirelessReceiver:(DEIdentifier)receiverId
+                       connectedToLocalBroadcaster:(DEIdentifier)broadcasterId
+                                      patchLibrary:(DEPatchLibrary *)patchLibrary
+                                       composition:(nullable DEComposition *)composition
 {
   DEPatchInstance *receiver = [self.patch findPatchWithIdentifier:receiverId];
   DEPatchInstance *const broadcaster = [self.patch findPatchWithIdentifier:broadcasterId];
@@ -76,6 +76,9 @@
     DEPatchInstance *const newReceiver = [receiver modelByChangingVariantType:broadcaster.typeVariant
                                                                       subtype:broadcaster.subtypeVariant
                                                             usingPatchLibrary:patchLibrary];
+    if (!newReceiver) {
+      return nil;
+    }
     newCurrent = [newCurrent modelByReplacingPatch:receiver withPatch:newReceiver];
   }
 
@@ -92,7 +95,7 @@
                                     patchLibrary:(DEPatchLibrary *)patchLibrary
                                       nameLookup:(DEPatchPrototypeNameLookup *)nameLookup
                              broadcasterPosition:(CGPoint)broadcasterPosition
-                                receiverPosition:(CGPoint(NS_NOESCAPE ^)(DEPatchInstance *receiver,
+                                receiverPosition:(CGPoint(NS_NOESCAPE ^)(DEPatchInstance *_Nonnull receiver,
                                                                          DEIdentifier inputPortID))receiverPosition
                                       mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
@@ -161,7 +164,7 @@
 
 - (instancetype)customNamedBroadcasterForPatch:(DEPatchInstance *)patch
                                     nameLookup:(DEPatchPrototypeNameLookup *)lookup
-                                          port:(DEPortModel *)port
+                                          port:(nullable DEPortModel *)port
 {
   // Default wireless broadcasters have an empty name, which indicates that they have not been configured.
   __block NSString *name = @"";
@@ -186,7 +189,7 @@
                                   andName:(NSString *)broadcasterName
                          withPatchLibrary:(DEPatchLibrary *)patchLibrary
                      andPortValuesManager:(DEPortValuesManager *)portValuesManager
-                              composition:(DEComposition *)composition
+                              composition:(nullable DEComposition *)composition
 {
   DEInsertionModel *insertion = self;
   insertion = [insertion setName:broadcasterName forPatch:receiverId];
@@ -208,7 +211,8 @@
   return insertion;
 }
 
-- (instancetype)modelByUnlinkingGlobalWirelessReceiver:(DEIdentifier)receiverId composition:(DEComposition *)composition
+- (instancetype)modelByUnlinkingGlobalWirelessReceiver:(DEIdentifier)receiverId
+                                           composition:(nullable DEComposition *)composition
 {
   DEPatchInstance *const receiver = [self.patch findPatchWithIdentifier:receiverId];
   if (!receiver) {

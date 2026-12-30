@@ -16,6 +16,8 @@
 
 #import "DELicensesWindowController.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DELicensesWindowController ()
 
 @end
@@ -46,7 +48,10 @@
   textView.selectable = YES;
   textView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
 
-  NSURL *licensesURL = [[NSBundle mainBundle] URLForResource:@"Licenses" withExtension:@"rtf"];
+  NSURL *const licensesURL = [[NSBundle mainBundle] URLForResource:@"Licenses" withExtension:@"rtf"];
+  if (licensesURL == nil) {
+    return;
+  }
   NSAttributedString *licenses = [[NSAttributedString alloc] initWithURL:licensesURL
                                                                  options:@{}
                                                       documentAttributes:nil
@@ -68,3 +73,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

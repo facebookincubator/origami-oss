@@ -136,11 +136,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) BOOL insertionPatchIsSuggested;
 @property (nonatomic, assign) BOOL insertedPatchesAreHidden;
 @property (nullable, nonatomic, strong) NSView *customInsertionView;
-@property (nonatomic, strong) DEEditorFocus *focus;
+@property (nullable, nonatomic, strong) DEEditorFocus *focus;
 @property (nonatomic, copy) NSSet<NSNumber *> *loopedPorts;
 @property (nonatomic, copy) NSArray<DEConnectionModel *> *backwardsEdges;
 @property (nonatomic, copy) NSArray<NSNumber *> *errorPatches;
-@property (nonatomic, copy) DEWirelessBroadcastState *wirelessBroadcastState;
+@property (nullable, nonatomic, copy) DEWirelessBroadcastState *wirelessBroadcastState;
 @property (nonatomic, copy) DELayerToPatchesState *layerToPatchesState;
 - (void)setContainerLoopIndex:(NSUInteger)loopIndex loopCount:(NSUInteger)loopCount;
 /**

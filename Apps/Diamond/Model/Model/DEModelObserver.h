@@ -42,13 +42,13 @@ NS_ASSUME_NONNULL_BEGIN
 /// Callback fired after the Engine steps
 - (void)modelControllerDidUpdateExecutionContext:(DEModelController *)modelController;
 
-/// Callback fired after the loading system info from the document
+/// Called after loading system info from the document, or with nil if none was loaded.
 - (void)modelController:(DEModelController *)modelController
-      didLoadSystemInfo:(DEComponentPublishingSystemInfoModel *)systemInfoModel;
+      didLoadSystemInfo:(nullable DEComponentPublishingSystemInfoModel *)systemInfoModel;
 
-/// Callback fired after system info has been updated
+/// Called after system info has been updated or cleared.
 - (void)modelController:(DEModelController *)modelController
-    didUpdateSystemInfo:(DEComponentPublishingSystemInfoModel *)systemInfoModel;
+    didUpdateSystemInfo:(nullable DEComponentPublishingSystemInfoModel *)systemInfoModel;
 
 /// Callback fired after one or more resource were added or deleted
 - (void)modelController:(DEModelController *)modelController didUpdateResources:(DEResourceManager *)resourceManager;

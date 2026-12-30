@@ -26,18 +26,24 @@ NS_ASSUME_NONNULL_BEGIN
     return self;
   }
   // Using CIImage to lazily apply the transformation until rendered for improved performance.
-  NSImage *image = nil;
-  CIImage *ciImage = [[CIImage alloc] initWithData:self.TIFFRepresentation];
+  NSData *data = self.TIFFRepresentation;
+  if (!data) {
+    return self;
+  }
+  CIImage *ciImage = [[CIImage alloc] initWithData:data];
+  if (!ciImage) {
+    return self;
+  }
   CGFloat angle = degrees * M_PI / 180.0;
   CIImage *output = [ciImage imageByApplyingTransform:CGAffineTransformMakeRotation(angle)];
-  image =
+  NSImage *image =
     [[NSImage alloc] initWithSize:NSMakeSize(self.size.width * fabs(cos(angle)) + self.size.height * fabs(sin(angle)),
                                              self.size.width * fabs(sin(angle)) + self.size.height * fabs(cos(angle)))];
   [image addRepresentation:[NSCIImageRep imageRepWithCIImage:output]];
   return image;
 }
 
-- (NSImage *)scaleProportionally:(CGFloat)size
+- (nullable NSImage *)scaleProportionally:(CGFloat)size
 {
   CGFloat newW;
   CGFloat newH;
@@ -56,7 +62,7 @@ NS_ASSUME_NONNULL_BEGIN
   return [self scaleToSize:CGSizeMake(newW, newH)];
 }
 
-- (NSImage *)scaleToSize:(CGSize)size
+- (nullable NSImage *)scaleToSize:(CGSize)size
 {
   // Don't do anything if size is 0.
   if (CGSizeEqualToSize(CGSizeZero, size)) {

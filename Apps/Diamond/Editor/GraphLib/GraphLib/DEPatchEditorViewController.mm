@@ -331,7 +331,8 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
   }
   // Grouping
   else if (action == @selector(createLayerGroupFitContainer:)) {
-    return [focus selectionCanGroupLayersInCurrentContainer:self.currentContainer];
+    DEPatchContainer *container = self.currentContainer;
+    return container && [focus selectionCanGroupLayersInCurrentContainer:container];
   }
   // Port publishing
   else if (action == @selector(publishPortSelection:)) {
@@ -818,10 +819,14 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
     @"Expected the canvas state with identifier %llu to exist in the current context, but it doesn't!",
     self.editor.selectedRenderer);
   DEInsertionModel *insert = self.editorInterface.currentContainerInsertionModel;
+  DEPortBindingsState *bindingsState = self.bindingsState;
+  if (!insert || !bindingsState || !stateModel) {
+    return;
+  }
   DEEditorCreateBindingIntent *intent = [DEEditorCreateBindingIntent intentWithLayerPort:layerPort
                                                                                    patch:layerPatch
                                                                                component:component
-                                                                       portBindingsState:self.bindingsState
+                                                                       portBindingsState:bindingsState
                                                                    currentInsertionModel:insert
                                                                              canvasState:stateModel];
 
@@ -900,6 +905,10 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
     @"Expected the canvas state with identifier %llu to exist in the current context, but it doesn't!",
     self.editor.selectedRenderer);
 
+  DEPortBindingsState *bindingsState = self.bindingsState;
+  if (!current || !bindingsState || !stateModel) {
+    return;
+  }
   CGFloat yOffset = 0;
   for (DPair<DEPortModel *, DEPatchInstance *> *const pair in layerPorts) {
     DEPortModel *const port = pair.first;
@@ -908,7 +917,7 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
     DEEditorCreateBindingIntent *intent = [DEEditorCreateBindingIntent intentWithLayerPort:port
                                                                                      patch:patch
                                                                                  component:component
-                                                                         portBindingsState:self.bindingsState
+                                                                         portBindingsState:bindingsState
                                                                      currentInsertionModel:current
                                                                                canvasState:stateModel];
     if (intent.bindingAlreadyExists) {
@@ -958,6 +967,11 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
   NSMutableArray<NSNumber *> *identifiersToDelete = [NSMutableArray array];
   NSMutableArray<NSNumber *> *layerPatchIdentifiersToFocus = [NSMutableArray array];
 
+  DEPortBindingsState *bindingsState = self.bindingsState;
+  if (!bindingsState) {
+    return;
+  }
+
   // NOTE: Order does not matter when removing these, so we do not sort by layer order
   // like we do when adding these.
   for (DPair<DEPortModel *, DEPatchInstance *> *const pair in layerPorts) {
@@ -971,10 +985,13 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
       @"Expected the canvas state with identifier %llu to exist in the current context, but it doesn't!",
       self.editor.selectedRenderer);
     DEInsertionModel *insert = self.editorInterface.currentContainerInsertionModel;
+    if (!stateModel || !insert) {
+      return;
+    }
     DEEditorCreateBindingIntent *intent = [DEEditorCreateBindingIntent intentWithLayerPort:port
                                                                                      patch:patch
                                                                                  component:component
-                                                                         portBindingsState:self.bindingsState
+                                                                         portBindingsState:bindingsState
                                                                      currentInsertionModel:insert
                                                                                canvasState:stateModel];
 
@@ -1017,8 +1034,9 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
 
 - (BOOL)canAddBindingsInCurrentContainer
 {
-  return [self.modelController.composition isRoot:self.currentContainer.identifier] ||
-    self.currentContainer.type == DEPatchTypeLayer;
+  DEPatchContainer *container = self.currentContainer;
+  return container &&
+    ([self.modelController.composition isRoot:container.identifier] || container.type == DEPatchTypeLayer);
 }
 
 - (CGPoint)bindingInsertionPoint
@@ -1139,26 +1157,26 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
   if (self.focus.selectedPort == DEIdentifierInvalid) {
     return;
   }
+  DEInsertionModel *currentModel = self.editorInterface.currentContainerInsertionModel;
+  if (!currentModel) {
+    return;
+  }
   DEInsertionModel *model = nil;
   if (self.focus.target == DEEditorFocusTargetInputPortDot) {
     DEConnectionModel *connection = [self.currentContainer findConnectionToInputPort:self.focus.selectedPort];
     if (connection) {
-      model =
-        [self.editorInterface.connectionManager removeConnections:@[ connection ]
-                                            currentInsertionModel:self.editorInterface.currentContainerInsertionModel];
+      model = [self.editorInterface.connectionManager removeConnections:@[ connection ]
+                                                  currentInsertionModel:currentModel];
     } else {
       // If there was no connection we just clear the value
-      model = [self.editorInterface.currentContainerInsertionModel
-        insertionModelWithPortValuesToRemove:@[ @(self.focus.selectedPort) ]];
+      model = [currentModel insertionModelWithPortValuesToRemove:@[ @(self.focus.selectedPort) ]];
     }
   } else if (self.focus.target == DEEditorFocusTargetOutputPortDot) {
     // Delete all connections going out from this port
     NSArray<DEConnectionModel *> *connections =
       [self.currentContainer findConnectionsFromOutputPort:self.focus.selectedPort];
     if (connections.count > 0) {
-      model =
-        [self.editorInterface.connectionManager removeConnections:connections
-                                            currentInsertionModel:self.editorInterface.currentContainerInsertionModel];
+      model = [self.editorInterface.connectionManager removeConnections:connections currentInsertionModel:currentModel];
     }
   }
   if (model) {
@@ -1313,13 +1331,16 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
 
 - (BOOL)editorView:(DEPatchEditorView *)editorView canGroupPatchesWithPatch:(DEPatchInstance *)patch
 {
-  return [self.focus selectionCanCreateComponentInCurrentContainer:self.currentContainer];
+  DEPatchContainer *container = self.currentContainer;
+  return container && [self.focus selectionCanCreateComponentInCurrentContainer:container];
 }
 
 - (BOOL)editorView:(DEPatchEditorView *)editorView canUngroupPatchesWithPatch:(DEPatchInstance *)patch
 {
-  return [self.focus selectionCanDetachComponentsInCurrentContainer:self.currentContainer
-                                                 currentComposition:self.modelController.composition];
+  DEPatchContainer *container = self.currentContainer;
+  DEComposition *composition = self.modelController.composition;
+  return container && composition &&
+    [self.focus selectionCanDetachComponentsInCurrentContainer:container currentComposition:composition];
 }
 
 - (BOOL)editorView:(DEPatchEditorView *)editorView isMultipleSelectionForPatch:(DEPatchInstance *)patch
@@ -1652,9 +1673,10 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
     if (!optionDown) {
       // Track where this was connected, too, so that we can make putting it back to where it was a no-op.
       _existingConnectionDragTarget = oldTarget;
-      [self.editor insertInsertionModel:[self.editorInterface.connectionManager
-                                              removeConnections:@[ oldConnection ]
-                                          currentInsertionModel:self.editorInterface.currentContainerInsertionModel]];
+      if (DEInsertionModel *currentModel = self.editorInterface.currentContainerInsertionModel) {
+        [self.editor insertInsertionModel:[self.editorInterface.connectionManager removeConnections:@[ oldConnection ]
+                                                                              currentInsertionModel:currentModel]];
+      }
     }
     port = oldConnection.fromPort;
     patch = oldConnection.fromPatch;
@@ -1931,9 +1953,10 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
     // Disconnect the old connection and focus the port it was connected to
     DEConnectionModel *oldConnection = [self.currentContainer findConnectionToInputPort:port];
     if (oldConnection) {
-      [self.editor insertInsertionModel:[self.editorInterface.connectionManager
-                                              removeConnections:@[ oldConnection ]
-                                          currentInsertionModel:self.editorInterface.currentContainerInsertionModel]];
+      if (DEInsertionModel *currentModel = self.editorInterface.currentContainerInsertionModel) {
+        [self.editor insertInsertionModel:[self.editorInterface.connectionManager removeConnections:@[ oldConnection ]
+                                                                              currentInsertionModel:currentModel]];
+      }
       [self _focusGraphPort:oldConnection.fromPort isInput:NO];
       return;
     } else {
@@ -2427,11 +2450,15 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
 - (void)_performInsertionWithCurrentInsertionController
 {
   DEPatchInsertionState *const state = [self _insertionStateFromCurrentController];
+  id<DEPatchInsertionInterface> insertionInterface = (id<DEPatchInsertionInterface>)self.editorInterface;
+  if (!state || !insertionInterface) {
+    [self _endInsertion:YES];
+    return;
+  }
   [self
     _performInsertionWithBlock:^(DEPatchEditorViewController *patchEditor) {
       [patchEditor->_currentInsertionController insertionWillBeCommitted];
-      [patchEditor->_currentInsertionController commitInsertionWithState:state
-                                                      insertionInterface:[patchEditor _patchInsertionInterface]];
+      [patchEditor->_currentInsertionController commitInsertionWithState:state insertionInterface:insertionInterface];
       [patchEditor _endInsertionForCurrentController:NO];
     }
     portModel:nil
@@ -2669,15 +2696,18 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
   [self _updateInsertionStateFromCurrentController];
 }
 
-- (DEPatchInsertionState *const)_insertionStateFromCurrentController
+- (nullable DEPatchInsertionState *)_insertionStateFromCurrentController
 {
   return [_currentInsertionController currentInsertionState:self insertionPosition:_patchEditorView.insertionPoint];
 }
 
 - (void)_updateInsertionStateFromCurrentController
 {
-  // Apply the insertion state to our views
+  // Apply the insertion state to our views only when there is a model to preview.
   DEPatchInsertionState *const currentState = [self _insertionStateFromCurrentController];
+  if (!currentState) {
+    return;
+  }
   // If we have autolayout enabled, we actually need to insert and then insert again after layout
   // but in this case we'll delay doing additional processing (like sizing/positioning custom views)
   // until the layout pass has completed successfully
@@ -2752,11 +2782,6 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
   }
   [_currentInsertionController insertionFinished];
   _currentInsertionController = nil;
-}
-
-- (id<DEPatchInsertionInterface>)_patchInsertionInterface
-{
-  return (id<DEPatchInsertionInterface>)self.editorInterface;
 }
 
 #pragma mark - Replacement
@@ -2979,10 +3004,14 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
 - (void)addCommentPatchInRect:(CGRect)contentCoordRect commentTitle:(NSString *)title
 {
   DEInsertionModel *const current = self.editorInterface.currentContainerInsertionModel;
+  id<DEMainLookup> mainLookup = self.modelController.mainLookup;
+  if (!current || !mainLookup) {
+    return;
+  }
   DEInsertionModel *const commentInsertion = [current insertCommentAroundContentRect:contentCoordRect
                                                                                title:title
                                                                         patchLibrary:self.patchLibrary
-                                                                          mainLookup:self.modelController.mainLookup];
+                                                                          mainLookup:mainLookup];
   DEPatchInstance *const comment = [commentInsertion.patch.patchGraph.patches
     de_firstObjectPassingTest:^BOOL(DEPatchInstance *patch, NSUInteger idx, BOOL *stop) {
       return [current.patch.patchGraph findPatchWithIdentifier:patch.identifier] == nil;
@@ -3130,18 +3159,24 @@ static const CGFloat kDEPatchEditorViewPatchFromFrameBottomOffset = 25;
 
 #pragma mark - DEPatchEditorInsertionInterface
 
-- (DEInsertionModel *)currentContainerInsertionModel
+- (nullable DEInsertionModel *)currentContainerInsertionModel
 {
   return self.editorInterface.currentContainerInsertionModel;
 }
 
-- (DEPatchEditorInsertionContext *)insertionContext
+- (nullable DEPatchEditorInsertionContext *)insertionContext
 {
-  return [[DEPatchEditorInsertionContext alloc] initWithFocus:self.focus
-                                              modelController:self.modelController
+  DEEditorFocus *focus = self.focus;
+  DEModelController *modelController = self.modelController;
+  DEWirelessBroadcastState *wirelessBroadcastState = self.wirelessBroadcastState;
+  if (!focus || !modelController || !wirelessBroadcastState) {
+    return nil;
+  }
+  return [[DEPatchEditorInsertionContext alloc] initWithFocus:focus
+                                              modelController:modelController
                                                  patchLibrary:self.patchLibrary
                                             portValuesManager:self.portValuesManager
-                                       wirelessBroadcastState:self.wirelessBroadcastState
+                                       wirelessBroadcastState:wirelessBroadcastState
                     preventInsertionBetweenExistingConnection:_preventInsertionBetweenExistingConnections];
 }
 

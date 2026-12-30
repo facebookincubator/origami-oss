@@ -26,13 +26,14 @@
 #import <PixelcloudCore/DEPixelcloudProvider.h>
 #import <PixelcloudCore/DEPixelcloudRecordingHost.h>
 #import <PixelcloudCore/DEPixelcloudUploadResult.h>
-#import <Utils/DESafeAccess.h>
 
 #import "DERecordCountdownView.h"
 #import "DERecordReviewView.h"
 #import "DERecordSettingsView.h"
 #import "DERecordSourceConfig.h"
 #import "DERecordWindow.h"
+
+NS_ASSUME_NONNULL_BEGIN
 
 /**
  * Recording goes through various states and can be sent back to previous states, so we have a
@@ -68,12 +69,12 @@ static BOOL __recordingInstanceExists;
 @implementation DERecordController {
   DEDeviceInfo *_device;
 
-  __weak NSWindow *_parentWindow;
-  DERecordWindow *_childWindow;
+  __weak NSWindow *_Nullable _parentWindow;
+  DERecordWindow *_Nullable _childWindow;
 
-  DERecordReviewView *_recordReviewView;
-  DERecordCountdownView *_countdownView;
-  NSURL *_videoURL;
+  DERecordReviewView *_Nullable _recordReviewView;
+  DERecordCountdownView *_Nullable _countdownView;
+  NSURL *_Nullable _videoURL;
 
   DERecordControllerState _state;
   DERecordSourceConfig _sourceConfig;
@@ -82,8 +83,8 @@ static BOOL __recordingInstanceExists;
   DEDocumentEditorState *_documentEditorState;
 
   DEAnalyticsWithPatchStatistics *_analyticsLogger;
-  DERecordSettingsView *_settingsView;
-  NSString *_pixelcloudShortCode;
+  DERecordSettingsView *_Nullable _settingsView;
+  NSString *_Nullable _pixelcloudShortCode;
 }
 
 - (instancetype)initWithDevice:(DEDeviceInfo *)device
@@ -113,8 +114,9 @@ static BOOL __recordingInstanceExists;
   __recordingInstanceExists = NO;
 
   // Make sure that the child window gets closed when this goes away.
-  [_parentWindow removeChildWindow:_childWindow];
-  _childWindow = nil;
+  if (DERecordWindow *childWindow = _childWindow) {
+    [_parentWindow removeChildWindow:childWindow];
+  }
 }
 
 + (BOOL)isInRecordMode
@@ -138,7 +140,7 @@ static BOOL __recordingInstanceExists;
     case DERecordControllerStateRecording: {
       auto __weak weakSelf = self;
       [self.delegate recordController:self
-        shouldEndRecordingWithCompletion:^(NSError *error, NSURL *fileURL) {
+        shouldEndRecordingWithCompletion:^(NSError *_Nullable error, NSURL *_Nullable fileURL) {
           dispatch_async(dispatch_get_main_queue(), ^{
             [weakSelf didCompleteRecordingWithFileURL:fileURL error:error];
           });
@@ -244,10 +246,16 @@ static BOOL __recordingInstanceExists;
 
 - (void)showVideoReview
 {
-  _recordReviewView = [[DERecordReviewView alloc] initWithVideoURL:_videoURL];
-  _recordReviewView.delegate = self;
+  NSURL *videoURL = _videoURL;
+  if (!videoURL) {
+    return;
+  }
 
-  [self.delegate recordController:self shouldBeginShowingReviewView:_recordReviewView];
+  DERecordReviewView *reviewView = [[DERecordReviewView alloc] initWithVideoURL:videoURL];
+  _recordReviewView = reviewView;
+  reviewView.delegate = self;
+
+  [self.delegate recordController:self shouldBeginShowingReviewView:reviewView];
 }
 
 - (void)closeVideoReview
@@ -256,15 +264,15 @@ static BOOL __recordingInstanceExists;
   _recordReviewView = nil;
 
   // Cleanup temporary video since we don't need it anymore.
-  if (_videoURL) {
-    [[NSFileManager defaultManager] removeItemAtURL:_videoURL error:NULL];
+  if (NSURL *videoURL = _videoURL) {
+    [[NSFileManager defaultManager] removeItemAtURL:videoURL error:NULL];
     _videoURL = nil;
   }
 
   [self.delegate recordController:self shouldEndShowingReviewView:recordReviewView];
 }
 
-- (void)didCompleteRecordingWithFileURL:(NSURL *)fileURL error:(NSError *)error
+- (void)didCompleteRecordingWithFileURL:(nullable NSURL *)fileURL error:(nullable NSError *)error
 {
   DEReportMustFixIfNotMainThread();
 
@@ -278,13 +286,14 @@ static BOOL __recordingInstanceExists;
     self.state = DERecordControllerStateReviewing;
     [_analyticsLogger trackRecordingRecordSuccededWithSource:source];
   } else {
-    if (!error) {
-      error = [[NSError alloc]
-        initWithDomain:@"com.facebook.diamond"
-                  code:-1
-              userInfo:@{NSLocalizedFailureReasonErrorKey : @"An unknown recording error occurred. Please try again."}];
-    }
-    [[NSAlert alertWithError:error] runModal];
+    NSError *recordingError = error
+      ?: [[NSError alloc]
+           initWithDomain:@"com.facebook.diamond"
+                     code:-1
+                 userInfo:@{
+                   NSLocalizedFailureReasonErrorKey : @"An unknown recording error occurred. Please try again."
+                 }];
+    [[NSAlert alertWithError:recordingError] runModal];
     self.state = DERecordControllerStateSettings;
     [self.delegate recordControllerDidFailRecording:self];
     [[DEFalcoAnalytics sharedAnalytics] logRecordingRecordFailed:source];
@@ -296,8 +305,7 @@ static BOOL __recordingInstanceExists;
 {
   NSSavePanel *panel = [NSSavePanel savePanel];
 
-  NSString *defaultName = [self.delegate recordControllerDefaultNameForVideoFile:self];
-  [panel setNameFieldStringValue:defaultName];
+  [panel setNameFieldStringValue:[self videoFileName]];
   [panel setAllowedFileTypes:@[ @"mov" ]];
   auto __weak weakSelf = self;
 
@@ -308,12 +316,17 @@ static BOOL __recordingInstanceExists;
       return;
     }
 
+    NSURL *destURL = panel.URL;
+    NSString *destPath = destURL.path;
+    if (!destURL || !destPath) {
+      return;
+    }
+
     NSError *error;
-    NSURL *destURL = [panel URL];
     NSFileManager *fileManager = [NSFileManager defaultManager];
 
     // User would be prompted to confirm if they chose a file that exists, so remove it.
-    if ([fileManager fileExistsAtPath:destURL.path]) {
+    if ([fileManager fileExistsAtPath:destPath]) {
       [fileManager removeItemAtURL:destURL error:&error];
     }
 
@@ -331,7 +344,9 @@ static BOOL __recordingInstanceExists;
       NSString *folder = [[destURL URLByDeletingLastPathComponent] lastPathComponent];
       notification.informativeText = [NSString stringWithFormat:informativeText, folder];
 
-      notification.userInfo = @ {@"url" : destURL.absoluteString};
+      if (NSString *absoluteString = destURL.absoluteString) {
+        notification.userInfo = @ {@"url" : absoluteString};
+      }
       [[NSUserNotificationCenter defaultUserNotificationCenter] deliverNotification:notification];
 
       // Return to recording settings state
@@ -378,15 +393,15 @@ static BOOL __recordingInstanceExists;
 
 #pragma mark - Settings
 
-- (void)_showUploadWarning:(DEPixelcloudUploadWarning *)warning
+- (void)_showUploadWarning:(nullable DEPixelcloudUploadWarning *)warning
 {
   _settingsView.uploadWarning = warning;
 }
 
 - (void)recordSettingsViewSizeUpdate:(DERecordSettingsView *)view
 {
-  DERecordWindow *w = DESafeCastToClass(self.childWindow, DERecordWindow);
-  if (!w || !w.isVisible || !_settingsView) {
+  DERecordWindow *w = self.childWindow;
+  if (!w.isVisible || !_settingsView) {
     return;
   }
 
@@ -397,10 +412,7 @@ static BOOL __recordingInstanceExists;
 
 - (void)showSettingsWindow
 {
-  DERecordWindow *w = DESafeCastToClass(self.childWindow, DERecordWindow);
-  if (!w) {
-    return;
-  }
+  DERecordWindow *w = self.childWindow;
 
   w.canBecomeKeyWindow = YES;
   w.movableByWindowBackground = YES;
@@ -414,7 +426,7 @@ static BOOL __recordingInstanceExists;
 
   [self _showUploadWarning:nil];
   auto __weak weakSelf = self;
-  [DEPixelcloud.provider checkRecordingUploadWithCompletion:^(DEPixelcloudUploadWarning *warning) {
+  [DEPixelcloud.provider checkRecordingUploadWithCompletion:^(DEPixelcloudUploadWarning *_Nullable warning) {
     [weakSelf _showUploadWarning:warning];
   }];
 
@@ -470,29 +482,33 @@ static BOOL __recordingInstanceExists;
 
 #pragma mark - Child Window
 
-- (NSWindow *)childWindow
+- (DERecordWindow *)childWindow
 {
-  if (!_childWindow) {
-    _childWindow = [[DERecordWindow alloc] initWithContentRect:NSZeroRect
-                                                     styleMask:NSWindowStyleMaskBorderless
-                                                       backing:NSBackingStoreBuffered
-                                                         defer:NO];
-    [_parentWindow addChildWindow:_childWindow ordered:NSWindowAbove];
+  DERecordWindow *window = _childWindow;
+  if (!window) {
+    window = [[DERecordWindow alloc] initWithContentRect:NSZeroRect
+                                               styleMask:NSWindowStyleMaskBorderless
+                                                 backing:NSBackingStoreBuffered
+                                                   defer:NO];
+    _childWindow = window;
+    [_parentWindow addChildWindow:window ordered:NSWindowAbove];
   }
 
-  return _childWindow;
+  return window;
 }
 
 - (void)closeChildWindow
 {
-  [_childWindow orderOut:self];
-  [_parentWindow removeChildWindow:_childWindow];
-  _childWindow = nil;
+  if (DERecordWindow *window = _childWindow) {
+    [window orderOut:self];
+    [_parentWindow removeChildWindow:window];
+    _childWindow = nil;
+  }
 }
 
 #pragma mark - DEPixelcloudRecordingHost
 
-- (NSWindow *)parentWindow
+- (nullable NSWindow *)parentWindow
 {
   return _recordReviewView.window;
 }
@@ -509,12 +525,12 @@ static BOOL __recordingInstanceExists;
 
 - (NSArray<NSString *> *)tagsForSharing
 {
-  return [self.delegate recordControllerTagsForSharing:self];
+  return [self.delegate recordControllerTagsForSharing:self] ?: @[];
 }
 
 - (NSString *)videoFileName
 {
-  return [self.delegate recordControllerDefaultNameForVideoFile:self];
+  return [self.delegate recordControllerDefaultNameForVideoFile:self] ?: @"Recording.mov";
 }
 
 - (void)useVideoAsPreviewAtURL:(NSURL *)videoURL
@@ -524,10 +540,16 @@ static BOOL __recordingInstanceExists;
 
 - (void)zipDocumentWithCompletion:(void (^)(NSURL *_Nullable zipURL))completion
 {
-  [self.delegate recordController:self
-          zipDocumentWithCallback:^(NSURL *zipURL, NSError *zipError) {
-            completion(zipError == nil ? zipURL : nil);
-          }];
+  id<DERecordControllerDelegate> delegate = self.delegate;
+  if (!delegate) {
+    completion(nil);
+    return;
+  }
+
+  [delegate recordController:self
+     zipDocumentWithCallback:^(NSURL *_Nullable zipURL, NSError *_Nullable zipError) {
+       completion(zipError == nil ? zipURL : nil);
+     }];
 }
 
 - (void)recordingUploadDidSucceedWithResult:(DEPixelcloudUploadResult *)result
@@ -562,12 +584,12 @@ static BOOL __recordingInstanceExists;
   [_documentEditorState persist];
 }
 
-- (NSString *)selectedTitle
+- (nullable NSString *)selectedTitle
 {
   return _documentEditorState.uploadTitle;
 }
 
-- (void)setTitle:(NSString *)title
+- (void)setTitle:(nullable NSString *)title
 {
   _documentEditorState.uploadTitle = title;
   [_documentEditorState persist];
@@ -578,12 +600,12 @@ static BOOL __recordingInstanceExists;
   return _documentEditorState.pixelcloudDefaultTitle;
 }
 
-- (NSString *)selectedDescription
+- (nullable NSString *)selectedDescription
 {
   return _documentEditorState.uploadDescription;
 }
 
-- (void)setDescription:(NSString *)description
+- (void)setDescription:(nullable NSString *)description
 {
   _documentEditorState.uploadDescription = description;
   [_documentEditorState persist];
@@ -615,9 +637,8 @@ static BOOL __recordingInstanceExists;
 
 + (NSURL *)temporaryVideoURL
 {
-  NSURL *tempDir = [NSURL fileURLWithPath:NSTemporaryDirectory()];
   NSString *fileName = [NSString stringWithFormat:@"%@.mov", [[NSProcessInfo processInfo] globallyUniqueString]];
-  return [tempDir URLByAppendingPathComponent:fileName];
+  return [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:fileName]];
 }
 
 + (BOOL)canAccessScreenRecording
@@ -629,3 +650,5 @@ static BOOL __recordingInstanceExists;
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

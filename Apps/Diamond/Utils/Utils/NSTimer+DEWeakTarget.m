@@ -18,12 +18,14 @@
 
 #import "DEWeakTimerTargetProxy.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @implementation NSTimer (DEWeakTarget)
 
 + (instancetype)scheduledTimerWithTimeInterval:(NSTimeInterval)ti
-                                    weakTarget:(id)aTarget
+                                    weakTarget:(nullable id)aTarget
                                       selector:(SEL)aSelector
-                                      userInfo:(id)userInfo
+                                      userInfo:(nullable id)userInfo
                                        repeats:(BOOL)yesOrNo
 {
   DEWeakTimerTargetProxy *proxy = [[DEWeakTimerTargetProxy alloc] initWithTarget:aTarget selector:aSelector];
@@ -35,7 +37,7 @@
 }
 
 + (instancetype)timerWithTimeInterval:(NSTimeInterval)ti
-                           weakTarget:(id)aTarget
+                           weakTarget:(nullable id)aTarget
                              selector:(SEL)aSelector
                              userInfo:(nullable id)userInfo
                               repeats:(BOOL)yesOrNo
@@ -49,3 +51,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

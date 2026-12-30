@@ -33,7 +33,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, nonatomic, readonly, strong) NSArray<DEPreference *> *allPreferenceObjects;
 
 /// Returns the preference object for the given preference key.
-+ (DEPreference *)preferenceForKey:(NSString *)key;
+/// Returns the preference for a registered key, or nil if the key is unknown.
++ (nullable DEPreference *)preferenceForKey:(NSString *)key;
 
 /// Returns a dictionary to be used to log a snapshot to analytics.
 @property (class, nonatomic, readonly, strong) NSDictionary<NSString *, NSString *> *analyticsSnapshot;

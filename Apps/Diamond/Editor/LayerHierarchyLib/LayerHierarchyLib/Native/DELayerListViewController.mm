@@ -532,13 +532,16 @@ static BOOL isExternalFileDrag(NSPasteboard *pasteboard)
 
 - (void)_reloadWithPatch:(DEPatchContainer *)currentContainer
 {
+  id<DEMainLookup> mainLookup = self.modelController.mainLookup;
+  DELayerHierarchy *layerHierarchy = currentContainer.layerHierarchy;
   _containerBeingDisplayed = currentContainer;
-  // we pass a nil mainLookup to signify that normalization is off
-  _flattenedHierarchy = [[DEFlattenedLayerHierarchyModel alloc]
-    initWithLayerHierarchyModel:currentContainer.layerHierarchy
-                     patchGraph:currentContainer.patchGraph
-                   lockedLayers:currentContainer.editorData.lockedLayers ?: [NSSet set]
-                     mainLookup:self.modelController.mainLookup];
+  _flattenedHierarchy = mainLookup && layerHierarchy
+    ? [[DEFlattenedLayerHierarchyModel alloc]
+        initWithLayerHierarchyModel:layerHierarchy
+                         patchGraph:currentContainer.patchGraph
+                       lockedLayers:currentContainer.editorData.lockedLayers ?: [NSSet set]
+                         mainLookup:mainLookup]
+    : [DEFlattenedLayerHierarchyModel empty];
 
   [self _reloadDataByPreservingSelection];
 
@@ -552,6 +555,11 @@ static BOOL isExternalFileDrag(NSPasteboard *pasteboard)
 
 - (void)_reloadIncrementallyWithPatch:(DEPatchContainer *)currentContainer diff:(DEContainerDiff *)diff
 {
+  id<DEMainLookup> mainLookup = self.modelController.mainLookup;
+  if (!mainLookup) {
+    [self _reloadWithPatch:currentContainer];
+    return;
+  }
   _containerBeingDisplayed = currentContainer;
   // Reload items if they were locked/unlocked
   // The diffing out the locked layers should be part of the diffing code
@@ -643,7 +651,7 @@ static BOOL isExternalFileDrag(NSPasteboard *pasteboard)
     [self->_flattenedHierarchy
            applyEditScript:editScript
       withCurrentContainer:currentContainer
-                mainLookup:self.modelController.mainLookup
+                mainLookup:mainLookup
                       each:^(DELayerHierarchyEdit *_Nonnull edit) {
                         [edit
                           matchInsert:^(DELayer *_Nonnull node,
@@ -1077,7 +1085,8 @@ static BOOL isExternalFileDrag(NSPasteboard *pasteboard)
   // Using the same behavior as Sketch.
   // If the current selection has the right clicked patch then the commands apply to the whole selection.
   // Otherwise only the right clicked object gets selected.
-  __block NSMutableSet<NSNumber *> *selectedLayerIdentifiers = [NSMutableSet setWithArray:self.focus.selectedPatches];
+  __block NSMutableSet<NSNumber *> *selectedLayerIdentifiers =
+    [NSMutableSet setWithArray:self.focus.selectedPatches ?: @[]];
   [_outlineView.selectedRowIndexes enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
     DEFlattenedLayerHierarchyLayer *layer = [self->_outlineView itemAtRow:index];
     if (layer != nil) {
@@ -1093,11 +1102,15 @@ static BOOL isExternalFileDrag(NSPasteboard *pasteboard)
     andSelectedRenderer:[self.editorInterface canvasStateForLayers:allSelectedLayerIdentifiers]];
 
   BOOL canEditCurrentContainer = [self.editorInterface canEditCurrentContainer];
+  DEDeviceInfo *device = self.editorInterface.device;
+  if (!device) {
+    return nil;
+  }
   NSMenu *contextualMenu = [DELayerContextMenu menuForLayerInstance:layerPatch
                                             canEditCurrentContainer:canEditCurrentContainer
                                                            fromView:layerView
                                                            renderer:nil
-                                                         deviceInfo:self.editorInterface.device
+                                                         deviceInfo:device
                                                            delegate:self];
 
   return contextualMenu;
@@ -1131,11 +1144,12 @@ static BOOL isExternalFileDrag(NSPasteboard *pasteboard)
     }
   }];
 
+  NSArray<DEPatchInstance *> *selectedInstances =
+    [self.currentContainer findPatchesWithIdentifiers:self.editor.focus.selectedPatches] ?: @[];
   NSMutableSet<NSNumber *> *selectedPatches =
-    [NSMutableSet setWithArray:[[[self.currentContainer findPatchesWithIdentifiers:self.editor.focus.selectedPatches]
-                                 filter:^BOOL(DEPatchInstance *obj) {
-                                   return (obj.type != DEPatchTypeLayer);
-                                 }] map:^NSNumber *(DEPatchInstance *patch) {
+    [NSMutableSet setWithArray:[[selectedInstances filter:^BOOL(DEPatchInstance *obj) {
+                    return (obj.type != DEPatchTypeLayer);
+                  }] map:^NSNumber *(DEPatchInstance *patch) {
                     return @(patch.identifier);
                   }]];
 

@@ -43,7 +43,7 @@ D_INIT_WITH_CODER_UNAVAILABLE
               currentContainer:(DEPatchContainer *)currentContainer
             inspectorSelection:(DEInspectorSelection *)selection
        patchesByPortIdentifier:(const folly::F14FastMap<DEIdentifier, DEPatchInstance *> &)patchesByPortIdentifier
-                   canvasState:(DECanvasStateModel *)canvasState
+                   canvasState:(nullable DECanvasStateModel *)canvasState
              selectedTextRange:(NSRange)selectedTextRange
               bindingsByPortID:(const folly::F14FastMap<DEIdentifier, DEPortBindingModel *> &)bindingsByPortID
   NS_DESIGNATED_INITIALIZER;

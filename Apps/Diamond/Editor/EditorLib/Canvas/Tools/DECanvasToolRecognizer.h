@@ -111,7 +111,7 @@ struct DELibraryInstance;
 
 - (DEVisualLayoutScenario *)selectedVisualLayoutScenario;
 
-- (id<DEMainLookup>)mainLookup;
+- (nullable id<DEMainLookup>)mainLookup;
 
 @end
 

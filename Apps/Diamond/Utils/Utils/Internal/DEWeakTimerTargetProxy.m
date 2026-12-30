@@ -16,33 +16,33 @@
 
 #import "DEWeakTimerTargetProxy.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEWeakTimerTargetProxy () {
-  __weak id _target;
+  __weak id _Nullable _target;
   SEL _selector;
 }
 @end
 
 @implementation DEWeakTimerTargetProxy
 
-- (instancetype)initWithTarget:(id)target selector:(SEL)sel
+- (instancetype)initWithTarget:(nullable id)target selector:(SEL)sel
 {
-  self = [super init];
-  if (!self) {
-    return nil;
+  if ((self = [super init])) {
+    _target = target;
+    _selector = sel;
   }
-
-  _target = target;
-  _selector = sel;
 
   return self;
 }
 
 - (void)timerFired:(NSTimer *)sender
 {
-  if (_target) {
+  id target = _target;
+  if (target != nil) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
-    [_target performSelector:_selector withObject:sender];
+    [target performSelector:_selector withObject:sender];
 #pragma clang diagnostic pop
   } else {
     [sender invalidate];
@@ -50,3 +50,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

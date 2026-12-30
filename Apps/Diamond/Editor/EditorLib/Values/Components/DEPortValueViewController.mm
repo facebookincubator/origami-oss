@@ -119,7 +119,7 @@
   return nil;
 }
 
-- (instancetype)initWithPort:(DEPortModel *)model
+- (instancetype)initWithPort:(DEPortModel *)modelOrNil
                   identifier:(DEIdentifier)identifier
                      isInput:(BOOL)isInput
                     location:(DEPortValueLocation)location
@@ -138,6 +138,7 @@
          shouldOverrideValue:(BOOL)shouldOverrideValue
                overrideValue:(DEValue *)overrideValue
 {
+  DEPortModel *const model = modelOrNil;
   if (!model || (model.editorData.hiddenValue && !overrideHiddenValue)) {
     return nil;
   }

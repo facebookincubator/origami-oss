@@ -31,7 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
   return self.frame.size.height - contentViewFrame.size.height;
 }
 
-- (NSView *)titleBarView
+- (nullable NSView *)titleBarView
 {
   return [[self standardWindowButton:NSWindowMiniaturizeButton] superview];
 }
@@ -43,9 +43,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (BOOL)eventOccursInTitleBar:(NSEvent *)event
 {
-  CGPoint locationInWindow = event.locationInWindow;
-  CGPoint inFrame = [self.titleBarView convertPoint:locationInWindow fromView:nil];
-  return !self.isTitleBarHidden && CGRectContainsPoint(self.titleBarView.bounds, inFrame);
+  NSView *titleBarView = self.titleBarView;
+  if (!titleBarView || self.isTitleBarHidden) {
+    return NO;
+  }
+  CGPoint inFrame = [titleBarView convertPoint:event.locationInWindow fromView:nil];
+  return CGRectContainsPoint(titleBarView.bounds, inFrame);
 }
 
 - (BOOL)isTitleBarHidden

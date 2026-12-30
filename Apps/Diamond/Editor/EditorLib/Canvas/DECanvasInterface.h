@@ -31,9 +31,9 @@
 
 - (void)alignLayersWithAlignmentOperation:(DECanvasAlignmentOperation)operation;
 
-- (void)portsDidBeginUpdateOnInspector:(NSArray<DEPortModel *> *)ports;
+- (void)portsDidBeginUpdateOnInspector:(nonnull NSArray<DEPortModel *> *)ports;
 
-- (void)portsDidEndUpdateOnInspector:(NSArray<DEPortModel *> *)ports;
+- (void)portsDidEndUpdateOnInspector:(nonnull NSArray<DEPortModel *> *)ports;
 
 - (void)setPosition:(CGPoint)position ofState:(DEIdentifier)state;
 
@@ -50,7 +50,7 @@
  @param stateId The identifier of state to render
  @return An image of the state or nil if no image could be generated
  */
-- (NSImage *)previewImageForCanvasStateID:(DEIdentifier)stateId;
+- (nullable NSImage *)previewImageForCanvasStateID:(DEIdentifier)stateId;
 
 /**
  For Debugger console

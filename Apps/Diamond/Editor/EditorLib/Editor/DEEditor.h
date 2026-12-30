@@ -242,7 +242,7 @@ Finds an external component for a prototype, using a collection of the external 
 */
 - (void)setSmartLayout:(BOOL)enabled
              onGroupLayer:(DEPatchInstance *)groupLayer
-        portValuesManager:(DEPortValuesManager *__strong *)portValuesManager
+        portValuesManager:(DEPortValuesManager *_Nonnull __strong *_Nonnull)portValuesManager
   propertyValuesInterface:(id<DECanvasPropertyValuesInterface>)propertyValuesInterface
             bindingsState:(DEPortBindingsState *)bindingsState;
 

@@ -16,13 +16,15 @@
 
 #import <Model/DEResourceType.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 /// Helper protocol to handle picking/transitioning external media into Studio
 @protocol DEExternalMediaCoordinator <NSObject>
 
-/// @note pickedURL will be nil if cancelled
+/// If supplied, `completion` receives nil when cancelled or when there is no window for the sheet.
 - (void)showMediaPickerForType:(DEResourceType)type
-                        window:(NSWindow *)window
-                    completion:(void (^)(NSURL *pickedURL))completion;
+                        window:(nullable NSWindow *)window
+                    completion:(void (^_Nullable)(NSURL *_Nullable pickedURL))completion;
 
 /// Returns an array of valid UTI types Studio will accept for pasting.
 - (NSArray *)validPastedDataContentTypes;
@@ -31,3 +33,5 @@
 - (CGFloat)assumedOriginScaleForImagePasting;
 
 @end
+
+NS_ASSUME_NONNULL_END

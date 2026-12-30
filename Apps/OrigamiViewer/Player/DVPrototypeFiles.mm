@@ -37,9 +37,16 @@ static NSError *DVError(NSString *description)
                          userInfo:@ {NSLocalizedDescriptionKey : description}];
 }
 
-static BOOL DVIsPrototypeExtension(NSString *extension)
+static BOOL DVIsPrototypeExtension(NSString *_Nullable extension)
 {
   return [extension isEqualToString:DDocumentBundleExtension] || [extension isEqualToString:DDocumentOrigamiExtension];
+}
+
+static NSURL *_Nullable DVURLWithPrototypeName(NSURL *directory, NSURL *source, NSString *extension)
+{
+  NSString *const baseName = source.lastPathComponent.stringByDeletingPathExtension;
+  NSString *const name = [baseName stringByAppendingPathExtension:extension];
+  return name.length > 0 ? [directory URLByAppendingPathComponent:name] : nil;
 }
 
 @implementation DVPrototypeFiles
@@ -53,9 +60,14 @@ static BOOL DVIsPrototypeExtension(NSString *extension)
   if (directory == nil) {
     return nil;
   }
-  NSURL *const zipURL =
-    [directory URLByAppendingPathComponent:[url.lastPathComponent.stringByDeletingPathExtension
-                                             stringByAppendingPathExtension:DDocumentOrigamiExtension]];
+  NSURL *const zipURL = DVURLWithPrototypeName(directory, url, DDocumentOrigamiExtension);
+  if (zipURL == nil) {
+    if (error) {
+      *error = DVError(NSLocalizedString(@"The prototype has no valid file name.", nil));
+    }
+    [[NSFileManager defaultManager] removeItemAtURL:directory error:nil];
+    return nil;
+  }
   if (![ZZArchive zipDirectory:url toZipFile:zipURL compress:YES withError:error]) {
     return nil;
   }
@@ -70,7 +82,9 @@ static BOOL DVIsPrototypeExtension(NSString *extension)
   if (temp == nil) {
     return nil;
   }
-  if (!diamond::zip::extractToPath(archiveURL.path.UTF8String, temp.path.UTF8String)) {
+  const char *const archivePath = archiveURL.path.UTF8String;
+  const char *const tempPath = temp.path.UTF8String;
+  if (archivePath == nullptr || tempPath == nullptr || !diamond::zip::extractToPath(archivePath, tempPath)) {
     if (error) {
       *error = DVError(NSLocalizedString(@"The archive could not be opened.", nil));
     }
@@ -79,11 +93,17 @@ static BOOL DVIsPrototypeExtension(NSString *extension)
 
   NSFileManager *const fileManager = [NSFileManager defaultManager];
   NSMutableArray<NSURL *> *const found = [NSMutableArray array];
-  if ([fileManager fileExistsAtPath:[temp URLByAppendingPathComponent:DDocumentGraphPath].path]) {
+  NSString *const graphPath = [temp URLByAppendingPathComponent:DDocumentGraphPath].path;
+  if (graphPath != nil && [fileManager fileExistsAtPath:graphPath]) {
     // The archive itself is a zipped bundle.
-    NSURL *const destination =
-      [directory URLByAppendingPathComponent:[archiveURL.lastPathComponent.stringByDeletingPathExtension
-                                               stringByAppendingPathExtension:DDocumentBundleExtension]];
+    NSURL *const destination = DVURLWithPrototypeName(directory, archiveURL, DDocumentBundleExtension);
+    if (destination == nil) {
+      if (error) {
+        *error = DVError(NSLocalizedString(@"The archive has no valid file name.", nil));
+      }
+      [fileManager removeItemAtURL:temp error:nil];
+      return nil;
+    }
     return [self _moveItems:@[ temp ] toDestinations:@[ destination ] error:error];
   }
 
@@ -116,7 +136,16 @@ static BOOL DVIsPrototypeExtension(NSString *extension)
   }
   NSMutableArray<NSURL *> *const destinations = [NSMutableArray arrayWithCapacity:found.count];
   for (NSURL *item in found) {
-    [destinations addObject:[directory URLByAppendingPathComponent:item.lastPathComponent]];
+    NSString *const name = item.lastPathComponent;
+    NSURL *const destination = name.length > 0 ? [directory URLByAppendingPathComponent:name] : nil;
+    if (destination == nil) {
+      if (error) {
+        *error = DVError(NSLocalizedString(@"The archive contains a prototype with no valid file name.", nil));
+      }
+      [fileManager removeItemAtURL:temp error:nil];
+      return nil;
+    }
+    [destinations addObject:destination];
   }
   NSArray<NSURL *> *const moved = [self _moveItems:found toDestinations:destinations error:error];
   [fileManager removeItemAtURL:temp error:nil];
@@ -140,7 +169,8 @@ static BOOL DVIsPrototypeExtension(NSString *extension)
 + (nullable UIImage *)storedPreviewImageForPrototypeAtURL:(NSURL *)url
 {
   if ([url.pathExtension isEqualToString:DDocumentBundleExtension]) {
-    return [UIImage imageWithContentsOfFile:[url URLByAppendingPathComponent:DDocumentInfoPreviewImagePath].path];
+    NSString *const path = [url URLByAppendingPathComponent:DDocumentInfoPreviewImagePath].path;
+    return path == nil ? nil : [UIImage imageWithContentsOfFile:path];
   }
   DDocument *const document = [[DDocument alloc] initWithContentsOfURL:url fileType:DOrigamiDocumentType error:nil];
   NSInputStream *const stream = [document inputStreamForFilename:DDocumentInfoPreviewImagePath error:nil];

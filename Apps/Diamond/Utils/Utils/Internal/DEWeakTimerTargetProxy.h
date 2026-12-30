@@ -18,12 +18,16 @@
 
 #import <Utils/DDefines.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEWeakTimerTargetProxy : NSObject
 
 D_INIT_AND_NEW_UNAVAILABLE
 
-- (instancetype)initWithTarget:(id)target selector:(SEL)selector;
+- (instancetype)initWithTarget:(nullable id)target selector:(SEL)selector;
 
 - (void)timerFired:(NSTimer *)sender;
 
 @end
+
+NS_ASSUME_NONNULL_END

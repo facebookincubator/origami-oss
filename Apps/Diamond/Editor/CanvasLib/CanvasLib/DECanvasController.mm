@@ -460,7 +460,7 @@ inline bool operator==(const CGRect &a, const CGRect &b)
   [self.view.window makeFirstResponder:self.view];
 }
 
-- (BOOL)canvasIsEnabledForCurrentContainer:(DEPatchContainer *)currentContainer
+- (BOOL)canvasIsEnabledForCurrentContainer:(nullable DEPatchContainer *)currentContainer
 {
   // If patch is either the root or a main component, then canvas is enabled for this patch.
   return (self.modelController.editor.currentContainer != nil);
@@ -931,12 +931,15 @@ static DELayer *_nextModel(NSArray<DELayer *> *sublayers, DEIdentifier reference
                                                  size:(CGSize)size
 {
   // Track if this patch matches a Screen creator. If so we should also insert an artboard for this layer
-  if ([[DECanvasScreenStateCreator layerPrototypeForArtboardWithPlatform:self.device.platform]
-        isEqualToString:patch.prototype]) {
+  NSString *platform = self.device.platform;
+  NSString *screenPrototype = platform ? [DECanvasScreenStateCreator layerPrototypeForArtboardWithPlatform:platform]
+                                       : DEPatchPrototypeScreenDesktop;
+  if ([screenPrototype isEqualToString:patch.prototype]) {
     return [DECanvasScreenStateCreator modelByCreatingArtboardForLayer:patch
                                                      suggestedPosition:position
                                         currentContainerInsertionModel:current
-                                                          absoluteSize:size];
+                                                          absoluteSize:size]
+      ?: current;
   }
   return current;
 }
@@ -2127,16 +2130,22 @@ static DELayer *_nextModel(NSArray<DELayer *> *sublayers, DEIdentifier reference
 
 - (void)addScreenArtboard
 {
-  const CGPoint suggestedPosition = [self.modelController suggestedPositionOfNewArtboard];
+  DEModelController *modelController = self.modelController;
+  DEInsertionModel *current = self.editor.currentContainerInsertionModel;
+  DEDeviceInfo *device = self.device;
+  if (!modelController || !current || !device) {
+    return;
+  }
+  const CGPoint suggestedPosition = [modelController suggestedPositionOfNewArtboard];
 
   DPair<DEInsertionModel *, DECanvasEditorData *> *insertionModelAndCanvasState = [DECanvasScreenStateCreator
     modelByCreatingScreenWithPosition:suggestedPosition
-       currentContainerInsertionModel:self.editor.currentContainerInsertionModel
+       currentContainerInsertionModel:current
                       currentNameList:[_composition.canvasStates
                                         valueForKeyPath:D_CLASS_KEYPATH(DECanvasStateModel, name)]
                          patchLibrary:self.patchLibrary
-                               device:self.device
-                           mainLookup:self.modelController.mainLookup];
+                               device:device
+                           mainLookup:modelController.mainLookup];
 
   if (!insertionModelAndCanvasState) {
     return;
@@ -2356,11 +2365,16 @@ static DELayer *_nextModel(NSArray<DELayer *> *sublayers, DEIdentifier reference
   BOOL canEditCurrentContainer = [self.editorInterface canEditCurrentContainer];
 
   DEPatchInstance *layer = [self.currentContainer.patchGraph findPatchWithIdentifier:hit.deIdentifierValue];
+  DEDeviceInfo *device = self.editorInterface.device;
+  NSView *menuView = gesture.view;
+  if (!device || !menuView) {
+    return nil;
+  }
   return [DELayerContextMenu menuForLayerInstance:layer
                           canEditCurrentContainer:canEditCurrentContainer
-                                         fromView:gesture.view
+                                         fromView:menuView
                                          renderer:renderer
-                                       deviceInfo:self.editorInterface.device
+                                       deviceInfo:device
                                          delegate:self];
 }
 
@@ -2909,7 +2923,7 @@ static CGSize _sizeForPlaceholderForDrawingTool(DECanvasDrawingToolbarItem *draw
   }
 }
 
-- (id<DEMainLookup>)mainLookup
+- (nullable id<DEMainLookup>)mainLookup
 {
   return self.modelController.mainLookup;
 }
@@ -3214,6 +3228,11 @@ static CGSize _sizeForPlaceholderForDrawingTool(DECanvasDrawingToolbarItem *draw
 
 - (CGPoint)transformedPointFromSelectedParent:(CGPoint)point
 {
+  id<DEMainLookup> mainLookup = self.mainLookup;
+  if (!mainLookup) {
+    return point;
+  }
+
   // Selected Patch
   DEIdentifier selectedPatchID = self.focusForCanvasTool.selectedPatches.firstObject.deIdentifierValue;
   DEPatchInstance *selectedPatch = [self.currentContainer.patchGraph findPatchWithIdentifier:selectedPatchID];
@@ -3230,8 +3249,8 @@ static CGSize _sizeForPlaceholderForDrawingTool(DECanvasDrawingToolbarItem *draw
     DEReportMustFixIfNil(parentLayer, @"Patch with id:%llu not found", parentLayerHierarchy.identifier);
   }
 
-  BOOL selectedLayerIsGroup = [selectedPatch canContainChildLayers:self.modelController.mainLookup];
-  if (selectedLayerIsGroup || [parentLayer canContainChildLayers:self.modelController.mainLookup]) {
+  BOOL selectedLayerIsGroup = [selectedPatch canContainChildLayers:mainLookup];
+  if (selectedLayerIsGroup || [parentLayer canContainChildLayers:mainLookup]) {
     // Work out what our patch identifier is
     DEIdentifier selectedPatchIdentifier = selectedPatch.identifier;
     if (selectedLayerIsGroup) {
@@ -3537,13 +3556,14 @@ NS_INLINE void _invokeToolbarItem(id<DECanvasToolbarItem> item)
 {
   // Note: fromView ignored as we get the view from the renderer.
   DERendererInspector *rendererInfo = self.activeRenderStateInfo;
-  if (!rendererInfo) {
+  NSView *anchorView = self.activeRenderer.outputView;
+  if (!rendererInfo || !anchorView) {
     return;
   }
   CGRect rect = [rendererInfo boundingRectForLayerPatch:layer.identifier loopIndex:self.loopIndex];
 
   [self.editorInterface showPatchInfoPopoverForPatchInstance:layer
-                                                    fromView:self.activeRenderer.outputView
+                                                    fromView:anchorView
                                         showHiddenProperties:showHiddenProperties
                                                         rect:rect
                                                preferredEdge:NSRectEdgeMaxX];

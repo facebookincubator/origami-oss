@@ -25,9 +25,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface DEPatchInstance (MutationsWithLibrary)
 
-- (instancetype)modelByChangingVariantType:(DEValueType)type
-                                   subtype:(DEValueSubtype)subtype
-                         usingPatchLibrary:(DEPatchLibrary *)patchLibrary;
+/// Returns nil when the library is absent or has no suitable variant.
+- (nullable instancetype)modelByChangingVariantType:(DEValueType)type
+                                            subtype:(DEValueSubtype)subtype
+                                  usingPatchLibrary:(nullable DEPatchLibrary *)patchLibrary;
 
 - (DELibraryInstance)modelByReplacingWithMain:(DEPatchLibraryMain *)main name:(nullable NSString *)name;
 

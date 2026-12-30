@@ -183,7 +183,8 @@ using namespace diamond;
   // Grouping
   else if (action == @selector(createLayerGroupFitSelection:) || action == @selector(createLayerGroupFitContainer:) ||
            action == @selector(createLayerGroupWithLayout:)) {
-    return [focus selectionCanGroupLayersInCurrentContainer:self.currentContainer];
+    DEPatchContainer *container = self.currentContainer;
+    return container && [focus selectionCanGroupLayersInCurrentContainer:container];
   } else if (action == @selector(ungroupLayers:)) {
     return [self canUngroupLayers];
   }
@@ -297,6 +298,20 @@ using namespace diamond;
                       enableLayout:(BOOL)enableLayout
                   priorityRenderer:(nullable DRRenderer *)renderer
 {
+  DEPatchContainer *container = self.currentContainer;
+  DEPortBindingsState *bindingsState = self.bindingsState;
+  NSArray<NSNumber *> *selectedPatches = self.focus.selectedPatches;
+  DEModelController *modelController = self.modelController;
+  if (!container || !bindingsState || selectedPatches.count == 0 || !modelController) {
+    return;
+  }
+  DERendererInspector *rendererInspector = [modelController rendererInspector:self.editorInterface.rendererInspector
+                                                              measuringLayers:selectedPatches
+                                                                  inContainer:container];
+  if (!rendererInspector) {
+    return;
+  }
+
   // If there is a renderer to track then we use a timedAction to measure latency until it gets to the renderer. Otherwise,
   // we just mark it as complete on the next runloop (which is after the layer list or inspector reflow)
   int32_t perfMarker = QPLOrigamiStudioModule.GROUP_LAYERS;
@@ -308,24 +323,21 @@ using namespace diamond;
   }
 
   DEInsertionModel *result = nil;
-  result = [self.editorInterface.currentContainerInsertionModel
-          groupLayers:self.focus.selectedPatches
-               device:self.device
-         patchLibrary:self.patchLibrary
-      graphPortValues:self.portValuesManager.portValues
-        bindingsState:self.bindingsState
-    rendererInspector:[self.modelController rendererInspector:self.editorInterface.rendererInspector
-                                              measuringLayers:self.focus.selectedPatches
-                                                  inContainer:self.currentContainer]
-       fitToContainer:fitToContainer
-    skipRepositioning:NO
-         enableLayout:enableLayout
-           mainLookup:self.modelController.mainLookup];
+  result = [self.editorInterface.currentContainerInsertionModel groupLayers:selectedPatches
+                                                                     device:self.device
+                                                               patchLibrary:self.patchLibrary
+                                                            graphPortValues:self.portValuesManager.portValues
+                                                              bindingsState:bindingsState
+                                                          rendererInspector:rendererInspector
+                                                             fitToContainer:fitToContainer
+                                                          skipRepositioning:NO
+                                                               enableLayout:enableLayout
+                                                                 mainLookup:self.modelController.mainLookup];
 
   if (result) {
     [renderer trackAction:timedAction];
 
-    [self trackGroupingOfLayers:self.focus.selectedPatches inPatchContainer:self.currentContainer];
+    [self trackGroupingOfLayers:selectedPatches inPatchContainer:container];
     [self.editor insertInsertionModel:result priorityRenderer:renderer];
 
     if (!renderer) {
@@ -344,18 +356,25 @@ using namespace diamond;
 
 - (BOOL)canUngroupLayers
 {
-  return [self.focus selectionCanUngroupLayersInCurrentContainer:self.currentContainer];
+  DEPatchContainer *container = self.currentContainer;
+  return container && [self.focus selectionCanUngroupLayersInCurrentContainer:container];
 }
 
 - (IBAction)ungroupLayers:(id)sender
 {
-  [self trackUngroupingOfPatches:self.focus.selectedPatches inPatchContainer:self.currentContainer];
+  DEPatchContainer *container = self.currentContainer;
+  NSArray<NSNumber *> *selectedPatches = self.focus.selectedPatches;
+  if (!container || selectedPatches.count == 0) {
+    return;
+  }
+
+  [self trackUngroupingOfPatches:selectedPatches inPatchContainer:container];
   DEInsertionModel *result = [self.editorInterface.currentContainerInsertionModel
-    modelByUngroupingLayers:self.focus.selectedPatches
-                    inPatch:self.currentContainer
+    modelByUngroupingLayers:selectedPatches
+                    inPatch:container
           rendererInspector:[self.modelController rendererInspector:self.editorInterface.rendererInspector
-                                                    measuringLayers:self.focus.selectedPatches
-                                                        inContainer:self.currentContainer]
+                                                    measuringLayers:selectedPatches
+                                                        inContainer:container]
           bindingDataSource:self.modelController.bindingDataSource
           portValuesManager:self.modelController.portValuesManager
                  mainLookup:self.modelController.mainLookup];
@@ -385,13 +404,16 @@ using namespace diamond;
 
 - (BOOL)canToggleLayerEnabled
 {
-  return [self.editor.currentContainer canToggleEnabledInLayers:self.focus.selectedPatches];
+  NSArray<NSNumber *> *selectedPatches = self.focus.selectedPatches;
+  return selectedPatches.count > 0 && [self.editor.currentContainer canToggleEnabledInLayers:selectedPatches];
 }
 
 - (BOOL)toggleLayerExpectedResult
 {
-  return [self.editor.currentContainer expectedResultForTogglingEnabledInLayers:self.focus.selectedPatches
-                                                                portValueReader:self.portValuesManager];
+  NSArray<NSNumber *> *selectedPatches = self.focus.selectedPatches;
+  return selectedPatches.count > 0 &&
+    [self.editor.currentContainer expectedResultForTogglingEnabledInLayers:selectedPatches
+                                                           portValueReader:self.portValuesManager];
 }
 
 - (void)toggleLayerEnabled:(id)sender
@@ -473,11 +495,14 @@ using namespace diamond;
 {
   DEPatchInstance *patchInstance = [self.currentContainer findPatchWithIdentifier:target.patch];
   DEReportMustFixIfNil(patchInstance, @"Patch with id:%llu not found", target.patch);
-  NSMenu *menu = [DEPatchPublishPortMenu portPublishingMenuForPatch:patchInstance
-                                                             target:self
-                                                             action:@selector(_handleConnectionDragSelectedPort:)
-                                                  filterPortsByType:manager.currentConnectionDraggingOriginType
-                                                      bindingsState:self.bindingsState];
+  DEPortBindingsState *bindingsState = self.bindingsState;
+  NSMenu *menu = patchInstance && bindingsState
+    ? [DEPatchPublishPortMenu portPublishingMenuForPatch:patchInstance
+                                                  target:self
+                                                  action:@selector(_handleConnectionDragSelectedPort:)
+                                       filterPortsByType:manager.currentConnectionDraggingOriginType
+                                           bindingsState:bindingsState]
+    : nil;
 
   if (!menu) {
     // Invalid - maybe we filtered all the ports and no-op'd
@@ -827,7 +852,7 @@ static DEValue *_resizeWithChange(DEValue *const initial,
   return [self.editorInterface canAddComponentToLibrary:layer.prototype];
 }
 
-- (NSString *)contextMenuTitleForAddComponentInstanceToLibrary:(DEPatchInstance *)layer
+- (nullable NSString *)contextMenuTitleForAddComponentInstanceToLibrary:(DEPatchInstance *)layer
 {
   return [self.editorInterface titleForAddComponentToLibrary:layer];
 }
@@ -897,12 +922,12 @@ static DEValue *_resizeWithChange(DEValue *const initial,
   DEReportMustFix(@"contextMenuShowInfoForLayer:fromView:showHiddenProperties: should be handled in subclass.");
 }
 
-- (NSString *)contextMenuTitleForUnlinkComponentInstance:(DEPatchInstance *)layer
+- (nullable NSString *)contextMenuTitleForUnlinkComponentInstance:(DEPatchInstance *)layer
 {
   return [self.editorInterface titleForUnlinkComponent:layer];
 }
 
-- (NSString *)contextMenuTitleForRelinkComponentInstance:(DEPatchInstance *)layer
+- (nullable NSString *)contextMenuTitleForRelinkComponentInstance:(DEPatchInstance *)layer
 {
   return [self.editorInterface titleForRelinkComponent:layer];
 }
@@ -939,8 +964,10 @@ static DEValue *_resizeWithChange(DEValue *const initial,
 
 - (BOOL)contextMenuCanDetachComponentInstance
 {
-  return [self.focus selectionCanDetachComponentsInCurrentContainer:self.currentContainer
-                                                 currentComposition:self.modelController.composition];
+  DEPatchContainer *container = self.currentContainer;
+  DEComposition *composition = self.modelController.composition;
+  return container && composition &&
+    [self.focus selectionCanDetachComponentsInCurrentContainer:container currentComposition:composition];
 }
 
 - (BOOL)contextMenuCanEnterComponentInstance:(DEPatchInstance *)layer
@@ -996,7 +1023,7 @@ static DEValue *_resizeWithChange(DEValue *const initial,
   return [self.editorInterface canAddComponentToLibrary:component.prototype];
 }
 
-- (NSString *)contextMenuTitleForAddComponentToLibrary:(DEComponent *)component
+- (nullable NSString *)contextMenuTitleForAddComponentToLibrary:(DEComponent *)component
 {
   return [self.editorInterface titleForAddComponentContainerToLibrary:component];
 }

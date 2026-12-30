@@ -22,6 +22,8 @@
 @class DEPatchLibrarySource;
 @class DESystemLookup;
 
+NS_ASSUME_NONNULL_BEGIN
+
 /**
  The only responsability of DESharedPatchLibrary is to keep track of the patch sources.
 
@@ -39,18 +41,20 @@
 - (DEPatchLibrarySource *)builtinSource;
 - (void)ignoreSourceFromDirectoryURL:(NSURL *)url;
 
-- (BOOL)addLocalSourceWithBaseURL:(NSURL *)url;
-- (void)removeLocalSourceWithBaseURL:(NSURL *)url;
+- (BOOL)addLocalSourceWithBaseURL:(nullable NSURL *)url;
+- (void)removeLocalSourceWithBaseURL:(nullable NSURL *)url;
 
 - (void)setComponentStoreSourcesWithBaseURLs:(NSArray<NSURL *> *)urls;
-- (BOOL)addComponentStoreSourceWithBaseURL:(NSURL *)url;
-- (void)removeComponentStoreSourceWithBaseURL:(NSURL *)url;
+- (BOOL)addComponentStoreSourceWithBaseURL:(nullable NSURL *)url;
+- (void)removeComponentStoreSourceWithBaseURL:(nullable NSURL *)url;
 
 - (void)checkForUserSourcesUpdatesOfType:(DEPatchLibrarySourceType)type
                             systemLookup:(DESystemLookup *)systemLookup
                               completion:(void (^)(NSUInteger newVersionsAvailable,
                                                    NSArray<NSError *> *_Nullable errors))completion;
 
-@property (nonatomic, copy) DEPatchLibrarySource *userSource;
+@property (nullable, nonatomic, copy) DEPatchLibrarySource *userSource;
 
 @end
+
+NS_ASSUME_NONNULL_END

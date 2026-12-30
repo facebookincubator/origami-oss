@@ -70,9 +70,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)contextMenuCanUnlinkComponentInstance:(DEPatchInstance *)layer;
 - (BOOL)contextMenuCanRelinkComponentInstance:(DEPatchInstance *)layer;
 - (BOOL)contextMenuCanDetachComponentInstance;
-- (NSString *)contextMenuTitleForAddComponentInstanceToLibrary:(DEPatchInstance *)layer;
-- (NSString *)contextMenuTitleForUnlinkComponentInstance:(DEPatchInstance *)layer;
-- (NSString *)contextMenuTitleForRelinkComponentInstance:(DEPatchInstance *)layer;
+- (nullable NSString *)contextMenuTitleForAddComponentInstanceToLibrary:(DEPatchInstance *)layer;
+- (nullable NSString *)contextMenuTitleForUnlinkComponentInstance:(DEPatchInstance *)layer;
+- (nullable NSString *)contextMenuTitleForRelinkComponentInstance:(DEPatchInstance *)layer;
 - (BOOL)componentUpdatesAvailable:(nullable DEPatchInstance *)layerModel;
 - (NSArray<DEPatchInstance *> *)selectedPatchesForContextMenu;
 - (void)contextMenuOpenPatchGraphSearchWithLayer:(nullable DEPatchInstance *)layer;

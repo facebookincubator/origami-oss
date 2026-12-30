@@ -30,18 +30,18 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @implementation DECanvasPropertyValues {
-  DEPatchContainer *_patch;
+  DEPatchContainer *_Nullable _patch;
   NSDictionary<NSNumber *, DEValue *> *_portValues;
   DEPortBindingsState *_bindingState;
-  DERendererInspector *_rendererInspector;
+  DERendererInspector *_Nullable _rendererInspector;
   DEDeviceInfo *_device;
   id<DEMainLookup> _mainLookup;
 }
 
-- (instancetype)initWithPatch:(DEPatchContainer *)patch
+- (instancetype)initWithPatch:(nullable DEPatchContainer *)patch
                    portValues:(NSDictionary<NSNumber *, DEValue *> *)portValues
                  bindingState:(nullable DEPortBindingsState *)bindingState
-            rendererInspector:(DERendererInspector *)rendererInspector
+            rendererInspector:(nullable DERendererInspector *)rendererInspector
                        device:(DEDeviceInfo *const)device
                    mainLookup:(id<DEMainLookup>)mainLookup
 {

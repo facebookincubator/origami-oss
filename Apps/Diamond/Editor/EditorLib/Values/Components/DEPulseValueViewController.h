@@ -17,29 +17,33 @@
 #import <EditorLib/DEPortValueViewController.h>
 #import <Utils/DDefines.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEPulseValueViewController : DEPortValueViewController
 
 D_INIT_AND_NEW_UNAVAILABLE
 D_INIT_WITH_CODER_UNAVAILABLE
 D_INIT_WITH_NIB_NAME_UNAVAILABLE
 
-- (instancetype)initWithPort:(DEPortModel *)model
-                  identifier:(DEIdentifier)identifier
-                     isInput:(BOOL)isInput
-                    location:(DEPortValueLocation)location
-                  customSize:(std::optional<CGSize>)customSize
-                bindingModel:(DEPortBindingModel *)bindingModel
-                       style:(const DEPortValueComponentStylingAttributes &)style
-                   component:(NSUInteger)component
-                     editing:(BOOL)editing
-              editingSubport:(NSUInteger)editingSubport
-          currentContainerID:(DEIdentifier)currentContainerID
-             modelController:(DEModelController *)modelController
-                        path:(DEComponentIndexPath *)path
-             resourceManager:(DEResourceManager *)resourceManager
-              valueFormatter:(DEValueFormatter *)valueFormatter
-         overrideHiddenValue:(BOOL)overrideHiddenValue
-         shouldOverrideValue:(BOOL)shouldOverrideValue
-               overrideValue:(DEValue *)overrideValue NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithPort:(nullable DEPortModel *)model
+                           identifier:(DEIdentifier)identifier
+                              isInput:(BOOL)isInput
+                             location:(DEPortValueLocation)location
+                           customSize:(std::optional<CGSize>)customSize
+                         bindingModel:(nullable DEPortBindingModel *)bindingModel
+                                style:(const DEPortValueComponentStylingAttributes &)style
+                            component:(NSUInteger)component
+                              editing:(BOOL)editing
+                       editingSubport:(NSUInteger)editingSubport
+                   currentContainerID:(DEIdentifier)currentContainerID
+                      modelController:(nullable DEModelController *)modelController
+                                 path:(DEComponentIndexPath *)path
+                      resourceManager:(nullable DEResourceManager *)resourceManager
+                       valueFormatter:(nullable DEValueFormatter *)valueFormatter
+                  overrideHiddenValue:(BOOL)overrideHiddenValue
+                  shouldOverrideValue:(BOOL)shouldOverrideValue
+                        overrideValue:(nullable DEValue *)overrideValue NS_DESIGNATED_INITIALIZER;
 
 @end
+
+NS_ASSUME_NONNULL_END

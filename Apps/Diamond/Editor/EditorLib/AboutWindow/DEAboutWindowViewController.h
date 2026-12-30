@@ -17,8 +17,12 @@
 #import <Cocoa/Cocoa.h>
 #import <Utils/DDefines.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEAboutWindowViewController : NSViewController
 D_INIT_WITH_CODER_UNAVAILABLE
 D_INIT_WITH_NIB_NAME_UNAVAILABLE
 
 @end
+
+NS_ASSUME_NONNULL_END

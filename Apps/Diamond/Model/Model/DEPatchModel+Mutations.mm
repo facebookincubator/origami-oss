@@ -581,7 +581,8 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (instancetype)modelByDeletingPatchesWithIdentifiers:(NSArray<NSNumber *> *)identifiersArray
-                                outDeletedIdentifiers:(NSSet<NSNumber *> *_Nullable *)outDeletedIdentifiers
+                                outDeletedIdentifiers:
+                                  (NSSet<NSNumber *> *_Nonnull __autoreleasing *_Nullable)outDeletedIdentifiers
 {
   NSSet<NSNumber *> *deletedIdentifiers = nil;
   NSArray<DEPatchInstance *> *filteredSubpatches =
@@ -681,7 +682,9 @@ NS_ASSUME_NONNULL_BEGIN
 // set of deleted patches.
 - (NSArray<DEPatchInstance *> *)_patchesAfterDeletingPatchesWithIdentifiers:(NSArray<NSNumber *> *)identifiers
                                                                     patches:(NSArray<DEPatchInstance *> *)patches
-                                                      outDeletedIdentifiers:(NSSet<NSNumber *> **)outDeletedIdentifiers
+                                                      outDeletedIdentifiers:
+                                                        (NSSet<NSNumber *> *_Nonnull __autoreleasing *_Nullable)
+                                                          outDeletedIdentifiers
 {
   NSMutableSet<NSNumber *> *identifiersToDelete = [NSMutableSet set];
   __block BOOL deletedAdditionalPatches = NO;
@@ -781,7 +784,7 @@ NS_ASSUME_NONNULL_BEGIN
   modelByDeconstructingAllInstancesOfComponent:(NSString *)componentPrototype
                                     mainLookup:(id<DEMainLookup>)mainLookup
                              staticValueReader:(id<DEStaticPortValueReader>)staticValueReader
-                              outAddedPatchIDs:(NSArray<NSNumber *> **)addedPatchIDs
+                              outAddedPatchIDs:(NSArray<NSNumber *> *_Nullable __autoreleasing *_Nullable)addedPatchIDs
 {
   NSArray<DEPatchInstance *> *instances = [self findAllInstancesOfPrototypeInGraph:componentPrototype];
 
@@ -809,10 +812,11 @@ NS_ASSUME_NONNULL_BEGIN
                                                   portValuesToRemove:portValuesToRemove];
 }
 
-- (DEComponentUpgradeResult *)modelByDeconstructingInstanceWithIdentifier:(DEIdentifier)patch
-                                                               mainLookup:(id<DEMainLookup>)mainLookup
-                                                        staticValueReader:(id<DEStaticPortValueReader>)staticValueReader
-                                                         outAddedPatchIDs:(NSArray<NSNumber *> **)addedPatchIDs
+- (DEComponentUpgradeResult *)
+  modelByDeconstructingInstanceWithIdentifier:(DEIdentifier)patch
+                                   mainLookup:(id<DEMainLookup>)mainLookup
+                            staticValueReader:(id<DEStaticPortValueReader>)staticValueReader
+                             outAddedPatchIDs:(NSArray<NSNumber *> *_Nullable __autoreleasing *_Nullable)addedPatchIDs
 {
   // Get the component that we are about to detach (ungroup)
   DEComponentInstance *oldInstance =
@@ -1225,7 +1229,7 @@ static DEPatchContainer *containerReplacement(DEPatchContainer *p,
                           isPatchEphemeral:self.isPatchEphemeral];
 }
 
-- (instancetype)modelByApplyingEditorData:(DEPatchEditorData *)editorData
+- (instancetype)modelByApplyingEditorData:(nullable DEPatchEditorData *)editorData
 {
   return [[self class] modelWithIdentifier:self.identifier
                                    builtin:self.builtin
@@ -1437,11 +1441,11 @@ static DEPatchContainer *containerReplacement(DEPatchContainer *p,
 }
 
 - (instancetype)modelByMergingGraph:(DEPatchGraph *)patchGraph
-                     layerHierarchy:(DELayerHierarchy *)layerHierarchy
+                     layerHierarchy:(nullable DELayerHierarchy *)layerHierarchy
                 withSelectedPatches:(NSArray<NSNumber *> *)selectedPatches
                   andMutationSource:(DEMutationSource)mutationSource
              insertInsideIfPossible:(const BOOL)insertInsideIfPossible
-                         mainLookup:(id<DEMainLookup>)mainLookup
+                         mainLookup:(nullable id<DEMainLookup>)mainLookup
 {
   DEPatchGraph *updatedPatchGraph = [self.patchGraph modelByMergingPatchGraph:patchGraph];
 
@@ -1617,7 +1621,7 @@ static DEPatchContainer *containerReplacement(DEPatchContainer *p,
                           isPatchEphemeral:self.isPatchEphemeral];
 }
 
-- (instancetype)modelByApplyingEditorData:(DEPatchEditorData *)editorData
+- (instancetype)modelByApplyingEditorData:(nullable DEPatchEditorData *)editorData
 {
   return [[self class] modelWithIdentifier:self.identifier
                                    builtin:self.builtin

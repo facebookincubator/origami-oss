@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /// Runs the app in CLI mode (no GUI). Returns exit code.
-int DERunCLI(int argc, char *_Nullable argv[]);
+int DERunCLI(int argc, char *_Nonnull *_Nonnull argv);
 
 #ifdef __cplusplus
 }

@@ -18,14 +18,18 @@
 #import <EditorLib/DEWelcomeWindowDelegate.h>
 #import <Utils/DDefines.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEWelcomeWindowController : DEWindowControllerBase
 
 D_INIT_AND_NEW_UNAVAILABLE
 D_INIT_WITH_CODER_UNAVAILABLE
 - (instancetype)initWithWindow:(nullable NSWindow *)window NS_UNAVAILABLE;
 
-- (instancetype)initWithDelegate:(id<DEWelcomeWindowDelegate>)delegate NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithDelegate:(id<DEWelcomeWindowDelegate>)delegate NS_DESIGNATED_INITIALIZER;
 
-@property (nonatomic, weak) id<DEWelcomeWindowDelegate> delegate;
+@property (nullable, nonatomic, weak) id<DEWelcomeWindowDelegate> delegate;
 
 @end
+
+NS_ASSUME_NONNULL_END

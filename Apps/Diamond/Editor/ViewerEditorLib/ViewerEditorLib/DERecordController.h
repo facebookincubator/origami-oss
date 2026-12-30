@@ -25,11 +25,13 @@
 @class DERecordReviewView;
 @protocol DERecordControllerDelegate;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DERecordController : NSObject
 
 D_INIT_AND_NEW_UNAVAILABLE
 
-@property (nonatomic, readwrite, weak) id<DERecordControllerDelegate> delegate;
+@property (nullable, nonatomic, readwrite, weak) id<DERecordControllerDelegate> delegate;
 
 - (instancetype)initWithDevice:(DEDeviceInfo *)device
                   sourceConfig:(const DERecordSourceConfig &)config
@@ -59,23 +61,26 @@ D_INIT_AND_NEW_UNAVAILABLE
 - (void)recordController:(DERecordController *)recordController
   shouldBeginShowingReviewView:(DERecordReviewView *)recordReviewView;
 - (void)recordController:(DERecordController *)recordController
-  shouldEndShowingReviewView:(DERecordReviewView *)recordReviewView;
+  shouldEndShowingReviewView:(nullable DERecordReviewView *)recordReviewView;
 
 - (void)recordController:(DERecordController *)recordController
   shouldUpdateSourceConfig:(const DERecordSourceConfig &)sourceConfig;
 - (void)recordControllerShouldPrepareForRecording:(DERecordController *)recordController;
 - (void)recordControllerShouldBeginRecording:(DERecordController *)recordController;
+/// A file URL may be present even if capture reports an error.
 - (void)recordController:(DERecordController *)recordController
-  shouldEndRecordingWithCompletion:(void (^)(NSError *, NSURL *))completion;
+  shouldEndRecordingWithCompletion:(void (^)(NSError *_Nullable error, NSURL *_Nullable fileURL))completion;
 - (void)recordControllerDidFailRecording:(DERecordController *)recordController;
 - (void)recordController:(DERecordController *)recordController shouldUseVideoAsPreviewURL:(NSURL *)videoURL;
 
 - (void)recordControllerShouldEndRecordingMode:(DERecordController *)recordController;
 
-/// Called to get a zipped copy of the current document.
+/// Called to get a zipped copy of the current document. On failure, the callback gets a nil URL and an error.
 - (void)recordController:(DERecordController *)recordController
-  zipDocumentWithCallback:(void (^)(NSURL *zipURL, NSError *zipError))callback;
+  zipDocumentWithCallback:(void (^)(NSURL *_Nullable zipURL, NSError *_Nullable zipError))callback;
 
 - (NSString *)recordControllerDefaultNameForVideoFile:(DERecordController *)recordController;
 
 @end
+
+NS_ASSUME_NONNULL_END

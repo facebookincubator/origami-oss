@@ -29,6 +29,8 @@
 @class DEResourceManager;
 @class DFontManager;
 
+NS_ASSUME_NONNULL_BEGIN
+
 // This will be posted after the document has been loaded
 extern NSString *const DEDocumentDidFinishLoadingNotification;
 extern NSString *const DEDocumentIsClosed;
@@ -47,15 +49,16 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
 
 @interface DEDocument : NSDocument
 
-- (instancetype)init NS_DESIGNATED_INITIALIZER;
+// NSDocument declares -init nonnull, but the document cache can fail to initialize.
+- (instancetype _Null_unspecified)init NS_DESIGNATED_INITIALIZER;
 + (instancetype)new NS_UNAVAILABLE;
 
 /**
  Not saved with the document and optional.
  */
-@property (nonatomic, copy) DEDeviceInfo *initialDevice;
+@property (nullable, nonatomic, copy) DEDeviceInfo *initialDevice;
 
-@property (nonatomic, copy) NSString *initialDeviceColor;
+@property (nullable, nonatomic, copy) NSString *initialDeviceColor;
 
 /**
  The cache directory created for this document
@@ -101,15 +104,15 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
 /**
  Can be loaded before the graph by using DDocument directly
  */
-@property (nonatomic, copy) DDocumentInfoModel *infoModel;
+@property (nullable, nonatomic, copy) DDocumentInfoModel *infoModel;
 
 /// Updates the document preview without marking the document dirty. Generated previews
 /// are persisted on the next normal save/autosave and never replace user preview media.
-- (void)updateGeneratedPreviewImage:(DImage *)previewImage autosave:(BOOL)autosave;
+- (void)updateGeneratedPreviewImage:(nullable DImage *)previewImage autosave:(BOOL)autosave;
 
 /// Copies a user-selected preview video into the document cache and marks the
 /// document dirty so the video is saved into the document bundle.
-- (BOOL)updatePreviewVideoURL:(NSURL *)previewVideoURL error:(NSError **)error;
+- (BOOL)updatePreviewVideoURL:(nullable NSURL *)previewVideoURL error:(NSError *_Nullable *_Nullable)error;
 
 /**
  Model for document-level color swatches (solid colors and gradients).
@@ -119,13 +122,13 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
 /**
  Writes the current version (including unsaved changes) to a zip file in the temporary directory
  */
-- (void)zipDocumentWithCallback:(void (^)(NSURL *zipURL, NSError *))callback;
+- (void)zipDocumentWithCallback:(void (^_Nonnull)(NSURL *_Nullable zipURL, NSError *_Nullable zipError))callback;
 
 /**
  This is to uniquely identifier a origami file, this is used for px cloud uploader so we can associate
  Origami file with a px cloud post.
  */
-@property (nonatomic, readonly) NSString *identifier;
+@property (nullable, nonatomic, readonly) NSString *identifier;
 
 /**
  This is the identifier of the origami file that the file was branched or duplicated from
@@ -140,7 +143,7 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
  Persistent state to read/write with state that persists for this document outside of the document
  on the local machine.
  */
-@property (nonatomic, readonly, strong) DEDocumentEditorState *editorState;
+@property (nullable, nonatomic, readonly, strong) DEDocumentEditorState *editorState;
 
 /**
  Call this when the document is ready for interaction. The time will be measured using
@@ -168,7 +171,7 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
  This can be set on DEDocument right when it is created and used as a finished callback. This is to make
  up for the fact that NSDocument doesn't have async loading callbacks.
  */
-@property (nonatomic, copy) DEDocumentReadingCompletion readingCompletion;
+@property (nullable, nonatomic, copy) DEDocumentReadingCompletion readingCompletion;
 
 /**
  Set to true on the outside when loading from a template so that we know. Unfortunately, DEDocumentController
@@ -187,7 +190,7 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
  */
 @property (nonatomic, readonly, assign) NSUInteger graphFileSize;
 
-@property (nonatomic, readonly) NSDate *dateAdded;
+@property (nullable, nonatomic, readonly) NSDate *dateAdded;
 
 @property (nullable, nonatomic, readonly) NSString *prefilledPixelcloudCode;
 @property (nullable, nonatomic, readonly) NSString *pixelcloudCode;
@@ -198,3 +201,5 @@ typedef void (^DEDocumentReadingCompletion)(DEDocument *);
 - (void)tearDown;
 
 @end
+
+NS_ASSUME_NONNULL_END

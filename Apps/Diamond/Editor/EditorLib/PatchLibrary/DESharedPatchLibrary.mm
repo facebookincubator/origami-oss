@@ -115,7 +115,6 @@
                                    baseURL:self.desktopPatchDirectory
                                 sourceType:DEPatchLibrarySourceTypeCore];
 
-
     DEPatchLibrarySource *localSource = [DEPatchLibrarySource sourceWithName:DEPatchLibraryLocalComponentSourceName
                                                                      baseURL:nil
                                                                   sourceType:DEPatchLibrarySourceTypeLocal];
@@ -262,7 +261,7 @@
 
 #pragma mark - Sources
 
-- (BOOL)addLocalSourceWithBaseURL:(NSURL *)URL
+- (BOOL)addLocalSourceWithBaseURL:(nullable NSURL *)URL
 {
   NSMutableArray<NSString *> *mutableSources = [DEPreferences.patchSources mutableCopy];
 
@@ -287,7 +286,7 @@
   return changed;
 }
 
-- (void)removeLocalSourceWithBaseURL:(NSURL *)url
+- (void)removeLocalSourceWithBaseURL:(nullable NSURL *)url
 {
   auto notEqToUrl = ^BOOL(NSString *obj) {
     return ![obj isEqualToString:url.path];
@@ -304,7 +303,7 @@
   [self invalidateCurrentSources];
 }
 
-- (BOOL)addComponentStoreSourceWithBaseURL:(NSURL *)URL
+- (BOOL)addComponentStoreSourceWithBaseURL:(nullable NSURL *)URL
 {
   NSString *const path = URL.path;
   if (path != nil && ![_componentStoreSourcePaths containsObject:path]) {
@@ -315,7 +314,7 @@
   return NO;
 }
 
-- (void)removeComponentStoreSourceWithBaseURL:(NSURL *)url
+- (void)removeComponentStoreSourceWithBaseURL:(nullable NSURL *)url
 {
   NSString *const path = url.path;
   if (path != nil && [_componentStoreSourcePaths containsObject:path]) {

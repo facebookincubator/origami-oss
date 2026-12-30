@@ -19,6 +19,8 @@
 
 @class DEExtendableTextField;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface DEPortValueViewController (Internal)
 
 /// Whether the location is in a patch.
@@ -27,8 +29,9 @@
 /// Called when isExtended is set in order to call the next method if desired.
 - (void)didSetIsExtended:(BOOL)isExtended withStyle:(const DEPortValueComponentStylingAttributes &)style;
 
-/// Sets colors for the text field based on whether the port value view is extended
-- (void)setStyleForExtendableTextField:(DEExtendableTextField *)valueTextField
+/// Sets colors for the text field based on whether the port value view is extended.
+/// The text field may not have been loaded yet.
+- (void)setStyleForExtendableTextField:(nullable DEExtendableTextField *)valueTextField
                             isExtended:(BOOL)isExtended
                              baseStyle:(const DEPortValueComponentStylingAttributes &)baseStyle;
 
@@ -56,3 +59,5 @@
 - (void)valueDidUpdate;
 
 @end
+
+NS_ASSUME_NONNULL_END

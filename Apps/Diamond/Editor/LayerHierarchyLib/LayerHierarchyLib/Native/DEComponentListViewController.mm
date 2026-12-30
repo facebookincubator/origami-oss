@@ -519,7 +519,7 @@ static NSString *const kComponentListComponents = @"components-list.components";
   return [self.editorInterface canAddComponentToLibrary:component.prototype];
 }
 
-- (NSString *)contextMenuTitleForAddComponentToLibrary:(DEComponent *)component
+- (nullable NSString *)contextMenuTitleForAddComponentToLibrary:(DEComponent *)component
 {
   return [self.editorInterface titleForAddComponentContainerToLibrary:component];
 }
@@ -649,15 +649,14 @@ static NSString *const kComponentListComponents = @"components-list.components";
                 didChangeTitle:(NSString *)newTitle
                       forLayer:(DEIdentifier)componentIdentifier
 {
-  DEComponent *const component = [self.editor.modelController.composition documentComponentWithID:componentIdentifier];
+  DEComposition *const composition = self.editor.modelController.composition;
+  DEComponent *const component = [composition documentComponentWithID:componentIdentifier];
 
   if (!component) {
     return;
   }
 
-  auto insertionModel = [DEInsertionModel renameLocalComponent:component
-                                                 inComposition:self.editor.modelController.composition
-                                                      withName:newTitle];
+  auto insertionModel = [DEInsertionModel renameLocalComponent:component inComposition:composition withName:newTitle];
 
   if (!insertionModel) {
     return;

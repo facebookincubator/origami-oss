@@ -90,22 +90,23 @@ static NSString *_Nullable DVSafeRelativePath(const std::string &name)
 
 - (void)openForWriting
 {
-  if (_fileName == nil) {
+  NSString *const fileName = _fileName;
+  if (fileName == nil) {
     [self _failWithMessage:@"Invalid prototype name" error:nil];
     return;
   }
   _resourcesLeft = _expectedResources.size();
-  _writeURL = [_directory URLByAppendingPathComponent:[@"." stringByAppendingString:_fileName]];
+  NSURL *const writeURL = [_directory URLByAppendingPathComponent:[@"." stringByAppendingString:fileName]];
+  _writeURL = writeURL;
   NSFileManager *const fileManager = [NSFileManager defaultManager];
   NSError *error = nil;
-  [fileManager removeItemAtURL:_writeURL error:nil];
-  if (![fileManager createDirectoryAtURL:_writeURL withIntermediateDirectories:YES attributes:nil error:&error]) {
+  [fileManager removeItemAtURL:writeURL error:nil];
+  if (![fileManager createDirectoryAtURL:writeURL withIntermediateDirectories:YES attributes:nil error:&error]) {
     [self _failWithMessage:@"Could not create the bundle" error:error];
     return;
   }
-  if (![_graphData writeToURL:[_writeURL URLByAppendingPathComponent:DDocumentGraphPath]
-                      options:NSDataWritingAtomic
-                        error:&error]) {
+  NSURL *const graphURL = [writeURL URLByAppendingPathComponent:DDocumentGraphPath];
+  if (graphURL == nil || ![_graphData writeToURL:graphURL options:NSDataWritingAtomic error:&error]) {
     [self _failWithMessage:@"Could not write the graph" error:error];
     return;
   }
@@ -116,7 +117,8 @@ static NSString *_Nullable DVSafeRelativePath(const std::string &name)
 
 - (void)writeResourceChunk:(PTData *)chunk
 {
-  if (_writeURL == nil) {
+  NSURL *const writeURL = _writeURL;
+  if (writeURL == nil) {
     return;
   }
   WireReceiveCompositionResourceRequest request = {};
@@ -129,13 +131,16 @@ static NSString *_Nullable DVSafeRelativePath(const std::string &name)
       [self _failWithMessage:@"Unexpected resource" error:nil];
       return;
     }
-    NSURL *const fileURL = [_writeURL URLByAppendingPathComponent:relativePath];
+    NSURL *const fileURL = [writeURL URLByAppendingPathComponent:relativePath];
+    NSURL *const parentURL = fileURL.URLByDeletingLastPathComponent;
     NSString *const path = fileURL.path;
-    [[NSFileManager defaultManager] createDirectoryAtURL:fileURL.URLByDeletingLastPathComponent
-                             withIntermediateDirectories:YES
-                                              attributes:nil
-                                                   error:nil];
-    [[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil];
+    if (parentURL == nil || path == nil) {
+      [self _failWithMessage:@"Invalid resource path" error:nil];
+      return;
+    }
+    NSFileManager *const fileManager = [NSFileManager defaultManager];
+    [fileManager createDirectoryAtURL:parentURL withIntermediateDirectories:YES attributes:nil error:nil];
+    [fileManager createFileAtPath:path contents:nil attributes:nil];
     handle = [NSFileHandle fileHandleForWritingAtPath:path];
     if (handle == nil) {
       [self _failWithMessage:@"Could not create a resource file" error:nil];

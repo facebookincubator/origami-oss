@@ -34,15 +34,15 @@ NS_ASSUME_NONNULL_BEGIN
 
 /**
  If a controller wants to provide variants during insertion, it should keep track of this before insertion
- and use it as the default state for additional insertions.
+ and use it as the default state for additional insertions. It is nil when there is no current container.
  */
-@property (nonatomic, readonly) DEInsertionModel *currentContainerInsertionModel;
+@property (nullable, nonatomic, readonly) DEInsertionModel *currentContainerInsertionModel;
 
 /**
  Helper object to access some other properties used during insertion. Most of these will be used
- during the final insertion model generation.
+ during the final insertion model generation. It is nil until the surface has current editor state.
  */
-@property (nonatomic, readonly) DEPatchEditorInsertionContext *insertionContext;
+@property (nullable, nonatomic, readonly) DEPatchEditorInsertionContext *insertionContext;
 
 #pragma mark - Patch Insertion API
 /**

@@ -40,7 +40,7 @@
 #import <Model/DEPatchPrototypeNameLookup.h>
 
 @implementation DESinglePatchInsertionController {
-  DEInsertionModel *_beforeInsertionModel;
+  DEInsertionModel *_Nullable _beforeInsertionModel;
   DELibraryInstance _libraryInstance;
   DEPortModel *_connectedToPort;
   DEIdentifier _replacingPatchIdentifier;
@@ -83,22 +83,32 @@
 {
   _insertionInterface = patchEditorInterface;
   _beforeInsertionModel = patchEditorInterface.currentContainerInsertionModel;
+  _currentState = nil;
 }
 
-- (DEPatchInsertionState *)currentInsertionState:(id<DEPatchEditorInsertionInterface>)patchEditorInterface
-                               insertionPosition:(CGPoint)insertionPoint
+- (nullable DEPatchInsertionState *)currentInsertionState:(id<DEPatchEditorInsertionInterface>)patchEditorInterface
+                                        insertionPosition:(CGPoint)insertionPoint
 {
+  DEInsertionModel *const beforeInsertionModel = _beforeInsertionModel;
+  if (!beforeInsertionModel) {
+    return nil;
+  }
+
   if (!_currentState) {
-    DEPatchEditorInsertionContext *const context = patchEditorInterface.insertionContext;
     if (!_libraryInstance.instance) {
       // Just return our before insertion model if this happens
-      return [[DEPatchInsertionState alloc] initWithInsertionModel:_beforeInsertionModel
+      return [[DEPatchInsertionState alloc] initWithInsertionModel:beforeInsertionModel
                                                   isSuggestedPatch:NO
                                          autolayoutInsertedPatches:NO
                                           insertedPatchIdentifiers:@[]];
     }
 
-    DEInsertionModel *finalInsertionModel = _beforeInsertionModel;
+    DEPatchEditorInsertionContext *const context = patchEditorInterface.insertionContext;
+    if (!context) {
+      return nil;
+    }
+
+    DEInsertionModel *finalInsertionModel = beforeInsertionModel;
     // Ensure this patch is positioned at the right point
     if (_replacingPatchIdentifier != DEIdentifierInvalid) {
       // Replace case, use the replace APIs for an accurate preview

@@ -17,18 +17,19 @@
 #import "FBAHPeertalkPeripheral.h"
 
 #import <Devices/FBAHPeertalkChannel.h>
-#import <Devices/FBAHPeertalkPrivate.h>
 #import <Log/DLog.h>
+
+NS_ASSUME_NONNULL_BEGIN
 
 @interface FBAHPeertalkPeripheral () <PTChannelDelegate>
 
 @end
 
 @implementation FBAHPeertalkPeripheral {
-  PTChannel *_listenChannel;
+  PTChannel *_Nullable _listenChannel;
 
   // Only allow one channel to connect
-  FBAHPeertalkChannel *_connectedChannel;
+  FBAHPeertalkChannel *_Nullable _connectedChannel;
 
   uint32_t _portNumber;
 }
@@ -58,7 +59,7 @@
 
   [channel listenOnPort:_portNumber
             IPv4Address:INADDR_LOOPBACK
-               callback:^(NSError *error) {
+               callback:^(NSError *_Nullable error) {
                  if (error) {
                    DLogDebug(@"peertalk error: %@", error);
                  } else {
@@ -68,7 +69,7 @@
                }];
 }
 
-- (id<FBAHChannel>)connectedChannel
+- (nullable id<FBAHChannel>)connectedChannel
 {
   return _connectedChannel;
 }
@@ -82,19 +83,22 @@
 - (void)ioFrameChannel:(PTChannel *)channel
   didReceiveFrameOfType:(uint32_t)type
                     tag:(uint32_t)tag
-                payload:(PTData *)payload
+                payload:(nullable PTData *)payload
 {
-  if (channel == _connectedChannel.channel) {
-    [_delegate peripheral:self channel:channel.ahChannel didRecieveFrameOfType:type tag:tag payload:payload];
+  FBAHPeertalkChannel *const connectedChannel = _connectedChannel;
+  if (connectedChannel && channel == connectedChannel.channel) {
+    [_delegate peripheral:self channel:connectedChannel didRecieveFrameOfType:type tag:tag payload:payload];
   }
 }
 
-- (void)ioFrameChannel:(PTChannel *)channel didEndWithError:(NSError *)error
+- (void)ioFrameChannel:(PTChannel *)channel didEndWithError:(nullable NSError *)error
 {
-  if (channel == _connectedChannel.channel) {
-    [self.delegate peripheral:self didDisconnect:_connectedChannel];
+  FBAHPeertalkChannel *const connectedChannel = _connectedChannel;
+  PTChannel *const listenChannel = _listenChannel;
+  if (connectedChannel && channel == connectedChannel.channel) {
+    [self.delegate peripheral:self didDisconnect:connectedChannel];
     _connectedChannel = nil;
-  } else if (channel == _listenChannel) {
+  } else if (channel == listenChannel) {
     DLogDebug(@"lost our listening channel");
     _listenChannel = nil;
   }
@@ -110,8 +114,12 @@
     return;
   }
 
-  _connectedChannel = [[FBAHPeertalkChannel alloc] initWithPeertalkChannel:otherChannel device:nil];
-  [self.delegate peripheral:self didConnect:_connectedChannel];
+  FBAHPeertalkChannel *const connectedChannel = [[FBAHPeertalkChannel alloc] initWithPeertalkChannel:otherChannel
+                                                                                              device:nil];
+  _connectedChannel = connectedChannel;
+  [self.delegate peripheral:self didConnect:connectedChannel];
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

@@ -32,8 +32,10 @@
 #import "DEComponentNameDialogView.h"
 #import "DEPatchLibrary.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @implementation DEComponentNameDialogController {
-  __weak id<DEComponentNameDialogDelegate> _delegate;
+  __weak id<DEComponentNameDialogDelegate> _Nullable _delegate;
   DEComponentNameDialogView *_componentView;
   DEPatchSelectionType _patchSelectionType;
   DEComponentDialogPurpose _purpose;
@@ -44,13 +46,13 @@
   DYContainer *_componentViewNode;
 }
 
-- (instancetype)initWithComponentNames:(NSArray<NSString *> *)names
-                               patchId:(DEIdentifier)patchId
-                    patchSelectionType:(DEPatchSelectionType)patchSelectionType
-                               purpose:(DEComponentDialogPurpose)purpose
-                          patchLibrary:(DEPatchLibrary *)patchLibrary
-                       modelController:(DEModelController *)modelController
-                              delegate:(id<DEComponentNameDialogDelegate>)delegate
+- (nullable instancetype)initWithComponentNames:(NSArray<NSString *> *)names
+                                        patchId:(DEIdentifier)patchId
+                             patchSelectionType:(DEPatchSelectionType)patchSelectionType
+                                        purpose:(DEComponentDialogPurpose)purpose
+                                   patchLibrary:(DEPatchLibrary *)patchLibrary
+                                modelController:(DEModelController *)modelController
+                                       delegate:(id<DEComponentNameDialogDelegate>)delegate
 {
   self = [super initWithNibName:nil bundle:nil];
   if (!self) {
@@ -167,7 +169,9 @@
 
 - (void)clickedHelpButton
 {
-  [[NSWorkspace sharedWorkspace] openURL:[NSURL componentCreationHelpButtonURL]];
+  if (NSURL *const helpURL = [NSURL componentCreationHelpButtonURL]) {
+    [NSWorkspace.sharedWorkspace openURL:helpURL];
+  }
 }
 
 - (BOOL)isNameValid:(NSString *)nameToValidate
@@ -181,3 +185,5 @@
 }
 
 @end
+
+NS_ASSUME_NONNULL_END

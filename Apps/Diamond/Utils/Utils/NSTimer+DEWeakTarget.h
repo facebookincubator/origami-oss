@@ -16,18 +16,22 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface NSTimer (DEWeakTarget)
 
 + (instancetype)scheduledTimerWithTimeInterval:(NSTimeInterval)ti
-                                    weakTarget:(id)aTarget
+                                    weakTarget:(nullable id)aTarget
                                       selector:(SEL)aSelector
-                                      userInfo:(id)userInfo
+                                      userInfo:(nullable id)userInfo
                                        repeats:(BOOL)yesOrNo;
 
 + (instancetype)timerWithTimeInterval:(NSTimeInterval)ti
-                           weakTarget:(id)aTarget
+                           weakTarget:(nullable id)aTarget
                              selector:(SEL)aSelector
                              userInfo:(nullable id)userInfo
                               repeats:(BOOL)yesOrNo;
 
 @end
+
+NS_ASSUME_NONNULL_END

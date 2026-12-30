@@ -208,10 +208,10 @@ struct _DECommentMembershipCacheEntry {
 /*
  Instead of using the ivar directly we allow the property synthesis to make the getters / setters so that they are atomic.
  */
-@property (atomic, readwrite, copy) NSArray<DEConnectionModel *> *backwardsEdges;
-@property (atomic, readwrite, copy) NSArray<NSNumber *> *errorPatches;
+@property (atomic, readwrite, copy, nullable) NSArray<DEConnectionModel *> *backwardsEdges;
+@property (atomic, readwrite, copy, nullable) NSArray<NSNumber *> *errorPatches;
 @property (atomic, readwrite, copy) NSDictionary<NSNumber *, NSNumber *> *loopCounts;
-@property (atomic, readwrite, copy) NSDictionary<NSNumber *, NSArray<DEValue *> *> *fullLoopValues;
+@property (atomic, readwrite, copy, nullable) NSDictionary<NSNumber *, NSArray<DEValue *> *> *fullLoopValues;
 
 @end
 
@@ -223,7 +223,7 @@ struct _DECommentMembershipCacheEntry {
   std::mutex _batchedPortValuesMutex;
   NSMutableDictionary<NSNumber *, DEValue *> *_batchedPortValuesToChange;
 
-  DEComposition *_composition;
+  DEComposition *_Nullable _composition;
 
   NSMutableSet<NSNumber *> *_dynamicPortsInObservedContext;
   DEIdentifier _observedContainerID;
@@ -266,11 +266,11 @@ struct _DECommentMembershipCacheEntry {
 
 - (instancetype)initWithEngineBridge:(DEEngineBridge *)engineBridge
                          undoManager:(DEUndoManager *)undoManager
-                       initialDevice:(DEDeviceInfo *)device
+                       initialDevice:(nullable DEDeviceInfo *)device
                      resourceManager:(DEResourceManager *)resourceManager
                         patchLibrary:(DEPatchLibrary *)patchLibrary
 {
-  self = [self init];
+  self = [super init];
   if (!self) {
     return nil;
   }
@@ -280,7 +280,6 @@ struct _DECommentMembershipCacheEntry {
 
   _patchLibrary = patchLibrary;
 
-  DEReportMustFixIfNil(device, @"Need an initial device");
   _device = device;
 
   _resourceManager = resourceManager;
@@ -317,7 +316,7 @@ struct _DECommentMembershipCacheEntry {
   return self;
 }
 
-- (void)setDelegate:(id<DEModelControllerDelegate>)delegate
+- (void)setDelegate:(nullable id<DEModelControllerDelegate>)delegate
 {
   _delegate = delegate;
 }
@@ -346,10 +345,10 @@ struct _DECommentMembershipCacheEntry {
   [_delegate modelController:self didFinishLoadingInitialComposition:composition];
 }
 
-- (void)loadFromSerializedRepresentation:(NSDictionary<NSString *, id> *)serialized
-                            documentType:(NSString *)documentType
+- (void)loadFromSerializedRepresentation:(nullable NSDictionary<NSString *, id> *)serialized
+                            documentType:(nullable NSString *)documentType
                              instanceKey:(int32_t)instanceKey
-                          withCompletion:(void (^)(DEFileMetadata *fileMetadata,
+                          withCompletion:(void (^)(DEFileMetadata *_Nullable fileMetadata,
                                                    NSArray<NSError *> *_Nullable warnings,
                                                    NSError *_Nullable error))completion
 {
@@ -434,7 +433,7 @@ struct _DECommentMembershipCacheEntry {
                             if (device) {
                               [strongSelf _setDevice:device];
                               NSString *selectedDeviceColor = composition.root.editorData.selectedDeviceColor;
-                              if ([device.colors containsObject:selectedDeviceColor]) {
+                              if (selectedDeviceColor && [device.colors containsObject:selectedDeviceColor]) {
                                 strongSelf->_deviceColor = selectedDeviceColor;
                               }
                             }
@@ -495,7 +494,7 @@ struct _DECommentMembershipCacheEntry {
   [self.engineBridge updateComponentSourceUUID:componentSourceUUID completion:nil];
 }
 
-- (void)setSystemInfoModel:(DEComponentPublishingSystemInfoModel *)systemInfoModel
+- (void)setSystemInfoModel:(nullable DEComponentPublishingSystemInfoModel *)systemInfoModel
 {
   _systemInfoModel = systemInfoModel;
   for (id<DEModelObserver> obs in _observers) {
@@ -503,8 +502,8 @@ struct _DECommentMembershipCacheEntry {
   }
 }
 
-- (void)loadSystemInfoModel:(DEComponentPublishingSystemInfoModel *)systemInfoModel
-             withComponents:(NSSet<NSNumber *> *)selectedComponentIdentifiers
+- (void)loadSystemInfoModel:(nullable DEComponentPublishingSystemInfoModel *)systemInfoModel
+             withComponents:(nullable NSSet<NSNumber *> *)selectedComponentIdentifiers
 {
   // Load components for systemInfoModel in modelController
   NSMutableArray<DEComponent *> *selectedComponents = [NSMutableArray new];
@@ -586,9 +585,10 @@ struct _DECommentMembershipCacheEntry {
 
   // Maintain pointer equality if not changed, so check equality here.
   if (![_loopedPorts isEqualTo:loopedPorts]) {
-    _loopedPorts = [loopedPorts copy];
+    NSSet<NSNumber *> *const snapshot = [loopedPorts copy];
+    _loopedPorts = snapshot;
     for (id<DEModelObserver> obs in _observers) {
-      [obs modelController:self didUpdateLoopedPorts:_loopedPorts];
+      [obs modelController:self didUpdateLoopedPorts:snapshot];
     }
   }
 
@@ -614,7 +614,7 @@ struct _DECommentMembershipCacheEntry {
   if (_backwardsEdges != backwardsEdges) {
     _backwardsEdges = backwardsEdges;
     for (id<DEModelObserver> obs in _observers) {
-      [obs modelController:self didUpdateBackwardsEdges:_backwardsEdges];
+      [obs modelController:self didUpdateBackwardsEdges:backwardsEdges];
     }
   }
 
@@ -622,7 +622,7 @@ struct _DECommentMembershipCacheEntry {
   if (_errorPatches != errorPatches) {
     _errorPatches = errorPatches;
     for (id<DEModelObserver> obs in _observers) {
-      [obs modelController:self didUpdateErrorPatches:_errorPatches];
+      [obs modelController:self didUpdateErrorPatches:errorPatches];
     }
   }
 
@@ -702,7 +702,7 @@ struct _DECommentMembershipCacheEntry {
   [self _notifyGraphUpdatedWithDiff:diff];
 }
 
-- (DEComposition *)composition
+- (nullable DEComposition *)composition
 {
   DEReportMustFixIfNotMainThread();
   return _composition;
@@ -732,11 +732,12 @@ struct _DECommentMembershipCacheEntry {
 - (void)_endChange
 {
   _changeDepth--;
-  if (_changeDepth > 0 || !_pendingCompositionBefore) {
+  DEComposition *const compositionBefore = _pendingCompositionBefore;
+  if (_changeDepth > 0 || !compositionBefore) {
     return;
   }
 
-  [_changeLog recordChangeWithCompositionBefore:_pendingCompositionBefore
+  [_changeLog recordChangeWithCompositionBefore:compositionBefore
                              compositionChanged:_pendingCompositionChanged
                                portValuesBefore:_pendingPortValuesBefore
                         portsWithoutValueBefore:_pendingPortsWithoutValueBefore];
@@ -785,11 +786,13 @@ struct _DECommentMembershipCacheEntry {
 
 - (void)ensureCorrectDesignSystemsAreCached
 {
-  [_styleLibrary updateListOfUsedDesignSystemsWithComposition:self.composition
-                                             staticPortValues:self.portValuesManager.staticPortValues];
+  if (DEComposition *const composition = self.composition) {
+    [_styleLibrary updateListOfUsedDesignSystemsWithComposition:composition
+                                               staticPortValues:self.portValuesManager.staticPortValues];
+  }
 }
 
-- (nullable id<DEMainLookup>)mainLookup
+- (nonnull id<DEMainLookup>)mainLookup
 {
   return self;
 }
@@ -943,7 +946,7 @@ struct _DECommentMembershipCacheEntry {
   }
 }
 
-- (void)setDeviceColor:(NSString *)deviceColor
+- (void)setDeviceColor:(nullable NSString *)deviceColor
 {
   DEReportMustFixIfNotMainThread();
 
@@ -952,19 +955,21 @@ struct _DECommentMembershipCacheEntry {
   _deviceColor = deviceColor;
 
   [self _updateEditorDataWithBlock:^DEPatchEditorData *(DEPatchEditorData *oldEditorData) {
-    return ![deviceColor isEqualToString:oldEditorData.selectedDeviceColor]
-      ? [oldEditorData withSelectedDeviceColor:deviceColor]
-      : nil;
+    NSString *const oldColor = oldEditorData.selectedDeviceColor;
+    return deviceColor == oldColor || [deviceColor isEqual:oldColor]
+      ? nil
+      : [oldEditorData withSelectedDeviceColor:deviceColor];
   }];
 }
 
 #pragma mark -
 
-- (void)setDevice:(DEDeviceInfo *)device
+- (void)setDevice:(nullable DEDeviceInfo *)device
 {
   DEReportMustFixIfNotMainThread();
 
-  if (device.key.length == 0) {
+  NSString *const key = device.key;
+  if (!device || !key || key.length == 0) {
     return;
   }
 
@@ -973,8 +978,8 @@ struct _DECommentMembershipCacheEntry {
   [self _setDevice:device];
 
   [self _updateEditorDataWithBlock:^DEPatchEditorData *(DEPatchEditorData *oldEditorData) {
-    if (![device.key isEqualToString:oldEditorData.selectedDevice.key]) {
-      auto selectedDevice = [[DESelectedDevice alloc] initWithKey:device.key
+    if (![key isEqual:oldEditorData.selectedDevice.key]) {
+      auto selectedDevice = [[DESelectedDevice alloc] initWithKey:key
                                                        screenSize:device.screenSize
                                                       screenScale:device.screenScale
                                                          platform:device.platform
@@ -992,7 +997,7 @@ struct _DECommentMembershipCacheEntry {
   _resourceManager.device = device;
 
   // Makes this available for patches executing in the engine
-  [_engineBridge setDeviceInfo:_device completion:NULL];
+  [_engineBridge setDeviceInfo:device completion:NULL];
 }
 
 - (void)beginTransaction
@@ -1015,11 +1020,11 @@ struct _DECommentMembershipCacheEntry {
                                   patchLoopCounts:(DIdentifierDictionary<NSNumber *> *)patchLoopCounts
                                   layerLoopCounts:(DIdentifierDictionary<NSNumber *> *)layerLoopCounts
                                      forContainer:(DEIdentifier)observedContainer
-                                   backwardsEdges:(NSArray *)engineBackwardsEdges
-                                     errorPatches:(NSArray *)engineErrorPatches
+                                   backwardsEdges:(NSArray<DEConnectionModel *> *)engineBackwardsEdges
+                                     errorPatches:(NSArray<NSNumber *> *)engineErrorPatches
                                       logMessages:(NSArray<DELogMessage *> *)logMessages
                                   evaluationTimes:(DIdentifierDictionary<NSNumber *> *)evaluationTimes
-                                       completion:(void (^_Nullable)())completion
+                                       completion:(void (^_Nullable)(void))completion
 {
   // This gets call in the RendererBridge's engineCallback queue
   DEReportMustFixIfMainThread();
@@ -1103,10 +1108,14 @@ struct _DECommentMembershipCacheEntry {
   const auto endChange = folly::makeGuard([&] { [self _endChange]; });
 
   // Compute a diff to get back to the old DEComposition
-  if (composition) {
+  if (DEComposition *const targetComposition = composition) {
+    DEComposition *const currentComposition = self.composition;
+    if (!currentComposition) {
+      return NO;
+    }
     // This has a change in composition *and* port values
-    DECompositionDiff *undoDiff = [DECompositionDiff diffChangesFromComposition:self.composition
-                                                                  toComposition:composition];
+    DECompositionDiff *undoDiff = [DECompositionDiff diffChangesFromComposition:currentComposition
+                                                                  toComposition:targetComposition];
 
     // Send to engine, which also registers the redo for the port values
     const BOOL success = [self _finishAndApplyValues:portValuesToAdd
@@ -1133,21 +1142,23 @@ struct _DECommentMembershipCacheEntry {
 
 #pragma mark - Insertion Model
 
-- (DEInsertionModel *)insertionModelForRootWithCurrentFocus:(DEEditorFocus *)currentFocus
+- (nullable DEInsertionModel *)insertionModelForRootWithCurrentFocus:(nullable DEEditorFocus *)currentFocus
 {
-  return [DEInsertionModel modelWithPatch:self.composition.root values:nil focusAfterInsertion:currentFocus];
+  DERoot *const root = self.composition.root;
+  return root ? [DEInsertionModel modelWithPatch:root values:nil focusAfterInsertion:currentFocus] : nil;
 }
 
-- (DEInsertionModel *)insertionModelForContainer:(DEIdentifier)containerId currentFocus:(DEEditorFocus *)currentFocus
+- (nullable DEInsertionModel *)insertionModelForContainer:(DEIdentifier)containerId
+                                             currentFocus:(nullable DEEditorFocus *)currentFocus
 {
-  return [DEInsertionModel modelWithPatch:[self.editor findContainerInCurrentPatchStackWithID:containerId]
-                                   values:nil
-                      focusAfterInsertion:currentFocus];
+  DEPatchContainer *const container = [self.editor findContainerInCurrentPatchStackWithID:containerId];
+  return container ? [DEInsertionModel modelWithPatch:container values:nil focusAfterInsertion:currentFocus] : nil;
 }
 
 - (void)triedToEditCurrentContainerThatCannotBeEdited
 {
-  if ([_editor findExternalComponentInCurrentPatchStackWithPrototype:_editor.currentContainer.prototype] != nil) {
+  NSString *const prototype = _editor.currentContainer.prototype;
+  if (prototype && [_editor findExternalComponentInCurrentPatchStackWithPrototype:prototype]) {
     [self triedToEditExternalComponent];
   }
 }
@@ -1161,7 +1172,7 @@ struct _DECommentMembershipCacheEntry {
 
 - (BOOL)insertInsertionModel:(nullable DEInsertionModel *)insertionModel
             priorityRenderer:(nullable DRRenderer *)priorityRenderer
-                       error:(NSError **_Nullable)outError
+                       error:(NSError *_Nullable *_Nullable)outError
 {
   DEReportMustFixIfNotMainThread();
   if (_currentlyProcessingAnInsertionModel) {
@@ -1169,9 +1180,20 @@ struct _DECommentMembershipCacheEntry {
       @"An insertion model is already being processed but we got a new one, this is not allowed and most likely a bug");
     return NO;
   }
-  _currentlyProcessingAnInsertionModel = YES;
-
+  DEComposition *const composition = self.composition;
   DEPatchContainer *updatedContainer = insertionModel.patch;
+  if (!composition || !updatedContainer) {
+    if (outError) {
+      *outError = [NSError errorWithDomain:DEModelControllerErrorDomain
+                                      code:DEModelControllerErrorCodeNonExistentContainer
+                                  userInfo:@{
+                                    NSLocalizedFailureReasonErrorKey :
+                                      NSLocalizedString(@"Insertion Model main container was not found.", nil)
+                                  }];
+    }
+    return NO;
+  }
+  _currentlyProcessingAnInsertionModel = YES;
 
   // if current container is an external component, do not commit edit.
   if ([self.editor findExternalComponentInCurrentPatchStackWithPrototype:updatedContainer.prototype]) {
@@ -1297,7 +1319,7 @@ struct _DECommentMembershipCacheEntry {
     if ([DComponentReferenceMigrator
           anyExternalComponentsNeedMigrationRecursively:changedExternalComponents.allValues]) {
       // Grab all the existing component references in the document, so that we will properly reuse if inserting again.
-      auto *const migrator = [DComponentReferenceMigrator newWithComposition:self.composition];
+      auto *const migrator = [DComponentReferenceMigrator newWithComposition:composition];
 
       // Remap all the changed external components, recursively.
       changedExternalComponents = [changedExternalComponents
@@ -1446,6 +1468,7 @@ struct _DECommentMembershipCacheEntry {
   }
 
   DECompositionDiff *compositionDiff = [self _updateComponentInstances:updatedContainer
+                                                         inComposition:composition
                                                     insertedComponents:insertedComponents
                                                      changedComponents:insertionModel.changedComponents
                                              changedExternalComponents:changedExternalComponents
@@ -1479,6 +1502,7 @@ struct _DECommentMembershipCacheEntry {
 
 - (DECompositionDiff *)
              _updateComponentInstances:(__kindof DEPatchContainer *)updatedContainer
+                         inComposition:(DEComposition *)composition
                     insertedComponents:(nullable NSDictionary<NSString *, DEComponentAndValues *> *)insertedComponents
                      changedComponents:(nullable NSDictionary<NSString *, DEComponent *> *)changedComponents
              changedExternalComponents:
@@ -1499,8 +1523,8 @@ struct _DECommentMembershipCacheEntry {
   NSMutableDictionary<NSString *, DEComponent *> *deletedMainComponentContainers = [NSMutableDictionary dictionary];
   for (NSString *deletedComponentPrototype in deletedComponents) {
     deletedMainComponentContainers[deletedComponentPrototype] =
-      [_composition documentComponentWithPrototype:deletedComponentPrototype];
-    if ([_composition externalComponentWithPrototype:deletedComponentPrototype] != nil) {
+      [composition documentComponentWithPrototype:deletedComponentPrototype];
+    if ([composition externalComponentWithPrototype:deletedComponentPrototype] != nil) {
       DEReportMustFix(
         @"Attempting to delete external component main for prototype %@. This is not allowed. Cached external components should be garbage collected when unreferenced, not explicitly deleted.",
         deletedComponentPrototype);
@@ -1508,13 +1532,13 @@ struct _DECommentMembershipCacheEntry {
   }
 
   NSMutableDictionary<NSString *, DEComponent *> *newCompositionComponents =
-    [_composition.legacyDocumentComponents mutableCopy];
+    [composition.legacyDocumentComponents mutableCopy];
   [newCompositionComponents addEntriesFromDictionary:insertedMainComponentContainers];
   [newCompositionComponents addEntriesFromDictionary:changedComponents];
   [newCompositionComponents removeObjectsForKeys:deletedComponents.allObjects];
 
   NSMutableDictionary<NSString *, DEExternalComponent *> *newCompositionExternalComponents =
-    [_composition.legacyExternalComponents mutableCopy];
+    [composition.legacyExternalComponents mutableCopy];
   [newCompositionExternalComponents addEntriesFromDictionary:changedExternalComponents];
 
   // Compute the list of components that we need to propagate to instances
@@ -1544,12 +1568,12 @@ struct _DECommentMembershipCacheEntry {
 
   // Update any instance ports in the updated container
   updatedContainer = [DEVirtualPortSyncer syncPatchContainer:updatedContainer
-                                               inComposition:self.composition
+                                               inComposition:composition
                                           usingContainerDiff:insertionContainerDiff];
 
-  const BOOL isChangeForRoot = (self.root.identifier == updatedContainer.identifier);
+  const BOOL isChangeForRoot = (composition.root.identifier == updatedContainer.identifier);
 
-  __kindof DEPatchContainer *newRoot = isChangeForRoot ? updatedContainer : self.composition.root;
+  __kindof DEPatchContainer *newRoot = isChangeForRoot ? updatedContainer : composition.root;
 
   if (!isChangeForRoot) {
     // If insertionModel.patch is a component and it was not just deleted or just inserted
@@ -1630,7 +1654,7 @@ struct _DECommentMembershipCacheEntry {
       continue;
     }
 
-    DEComponent *original = [_composition documentComponentWithPrototype:changedPrototype];
+    DEComponent *original = [composition documentComponentWithPrototype:changedPrototype];
 
     if ((![original.inputs isEqual:changed.inputs]) || (![original.outputs isEqual:changed.outputs])) {
       componentsToPropagateWithNormalization[changedPrototype] = changed;
@@ -1638,7 +1662,7 @@ struct _DECommentMembershipCacheEntry {
   }
 
   DEComposition *updatedComposition =
-    [[[_composition compositionWithRoot:newRoot] compositionWithLegacyDocumentComponents:newCompositionComponents]
+    [[[composition compositionWithRoot:newRoot] compositionWithLegacyDocumentComponents:newCompositionComponents]
       compositionWithLegacyExternalComponents:newCompositionExternalComponents];
 
   // If any components need to have changes propagated, adjust the composition now.
@@ -1664,7 +1688,7 @@ struct _DECommentMembershipCacheEntry {
                              documentComponentsWithPrototypes:insertedComponents.allKeys];
   }
 
-  return [DECompositionDiff diffChangesFromComposition:_composition toComposition:updatedComposition];
+  return [DECompositionDiff diffChangesFromComposition:composition toComposition:updatedComposition];
 }
 
 - (void)updateGlobalReceiversType:(DEGlobalBroadcasterToReceiversState *)broadcasterToReceiverState
@@ -1673,7 +1697,10 @@ struct _DECommentMembershipCacheEntry {
                           andName:(NSString *)newName
                      patchLibrary:(DEPatchLibrary *)patchLibrary
 {
-  DEComposition *originalComposition = self.composition;
+  DEComposition *const originalComposition = self.composition;
+  if (!originalComposition) {
+    return;
+  }
   DERoot *newRoot = originalComposition.root;
   NSMutableDictionary<NSString *, DEComponent *> *newCompositionComponents =
     [originalComposition.legacyDocumentComponents mutableCopy];
@@ -1709,7 +1736,7 @@ struct _DECommentMembershipCacheEntry {
   // Add all the broadcasters that need updating to our map
   for (DEWirelessReceiverOrigin *broadcaster in filteredBroadcastersToReceivers.allKeys) {
     // Add the broadcaster to the map of broadcasters needing to be updated
-    NSNumber *broadcasterID = @([broadcaster getIdentifierOfGlobalWirelessReceiverOrigin:self.composition]);
+    NSNumber *broadcasterID = @([broadcaster getIdentifierOfGlobalWirelessReceiverOrigin:originalComposition]);
     NSString *broadcasterContainer = [broadcaster getContainerOfWirelessReceiverOrigin];
     if (![broadcastersNeedingUpdate objectForKey:broadcasterContainer]) {
       NSMutableArray<NSNumber *> *broadcasters = [NSMutableArray arrayWithObject:broadcasterID];
@@ -1725,7 +1752,7 @@ struct _DECommentMembershipCacheEntry {
   // Add the other broadcasters that need updating to our map
   for (DEWirelessReceiverOrigin *broadcaster in filteredBroadcastersToProxyPorts.allKeys) {
     // Add the broadcaster to the map of broadcasters needing to be updated
-    NSNumber *broadcasterID = @([broadcaster getIdentifierOfGlobalWirelessReceiverOrigin:self.composition]);
+    NSNumber *broadcasterID = @([broadcaster getIdentifierOfGlobalWirelessReceiverOrigin:originalComposition]);
     NSString *broadcasterContainer = [broadcaster getContainerOfWirelessReceiverOrigin];
     if (![broadcastersNeedingUpdate objectForKey:broadcasterContainer]) {
       NSMutableArray<NSNumber *> *broadcasters = [NSMutableArray arrayWithObject:broadcasterID];
@@ -1887,7 +1914,7 @@ struct _DECommentMembershipCacheEntry {
   DEComposition *updatedComposition = [[originalComposition compositionWithRoot:newRoot]
     compositionWithLegacyDocumentComponents:newCompositionComponents];
   // Create the composition diff from the new composition
-  DECompositionDiff *compositionDiff = [DECompositionDiff diffChangesFromComposition:self.composition
+  DECompositionDiff *compositionDiff = [DECompositionDiff diffChangesFromComposition:originalComposition
                                                                        toComposition:updatedComposition];
 
   [self _finishAndApplyValues:@{}
@@ -1900,6 +1927,11 @@ struct _DECommentMembershipCacheEntry {
 - (void)deleteMainComponentByReplacingInstancesWithNewComponent:(DEExternalComponent *)newMainComponentNormalized
                                           mainComponentToDelete:(NSString *)mainComponentToDelete
 {
+  DEComposition *const composition = self.composition;
+  if (!composition) {
+    return;
+  }
+
   DEComponent *newMainComponent = newMainComponentNormalized.component;
   if (!newMainComponent || !DEPatchPrototypeLocalComponent(mainComponentToDelete)) {
     DEReportMustFix(@"You need to provide an external component (and no document components)");
@@ -1921,7 +1953,7 @@ struct _DECommentMembershipCacheEntry {
 
   DEComposition *updatedComposition =
     [self _propagateChangeToComponents:[@{mainComponentToDelete : newMainComponent} mutableCopy]
-                             inComposition:_composition
+                             inComposition:composition
                              containerDiff:nil
                           baseStaticValues:_portValuesManager.staticPortValues
                     mutablePortValuesToAdd:portValuesToAdd
@@ -1944,7 +1976,7 @@ struct _DECommentMembershipCacheEntry {
     updatedComposition = [updatedComposition compositionWithLegacyExternalComponents:externalComponents];
   }
 
-  DECompositionDiff *compositionDiff = [DECompositionDiff diffChangesFromComposition:self.composition
+  DECompositionDiff *compositionDiff = [DECompositionDiff diffChangesFromComposition:composition
                                                                        toComposition:updatedComposition];
 
   [self _finishAndApplyValues:portValuesToAdd
@@ -2127,6 +2159,11 @@ struct _DECommentMembershipCacheEntry {
       sendCompositionToEngine:(DECompositionDiff *)compositionDiff
         startPriorityRenderer:(nullable DRRenderer *)priorityRenderer
 {
+  DEComposition *const composition = self.composition;
+  if (!composition) {
+    return NO;
+  }
+
   [self _beginChange];
   const auto endChange = folly::makeGuard([&] { [self _endChange]; });
 
@@ -2190,7 +2227,7 @@ struct _DECommentMembershipCacheEntry {
   // For example, it would be bad if we did the component upgrade operation after registering an undo. The port IDs
   // that are calculated during the upgrade must be captured in the undo.
   // Any API that disables registering the composition with the undo manager is probably a bad idea.
-  [_undoManager registerUndoComposition:self.composition];
+  [_undoManager registerUndoComposition:composition];
 
   // Now that things are sent to the engine so it can process, we can now send the update to the other listeners on the
   // main thread. We do this after the engine so that the main thread and engine thread work in parallel.
@@ -3060,10 +3097,19 @@ static DEComponentAndValues *_DECanonicalRepresentation(DEComponentAndValues *co
 }
 
 - (BOOL)canInsertPatch:(DEPatchInstance *)patch
-           inContainer:(DEPatchContainer *)container
+           inContainer:(nullable DEPatchContainer *)container
                 pasted:(BOOL)pasted
-                 error:(NSError **_Nullable)error
+                 error:(NSError *_Nullable *_Nullable)error
 {
+  if (!container) {
+    if (error) {
+      *error = [NSError
+        errorWithDomain:DEModelControllerErrorDomain
+                   code:DEModelControllerErrorCodeNonExistentContainer
+               userInfo:@{NSLocalizedDescriptionKey : NSLocalizedString(@"The target container was not found.", nil)}];
+    }
+    return NO;
+  }
   if (patch.isLocalComponent && ![_composition isRoot:container.identifier]) {
     // If it's a local component then we want to make sure that we are not inserting a local component inside of itself
     // We also need to make sure that we're not pasting any of the ancestors in order to prevent a component cycle.
@@ -3195,38 +3241,41 @@ static DEComponentAndValues *_DECanonicalRepresentation(DEComponentAndValues *co
   }
 }
 
-- (void)updateResource:(DEProspectiveResource *)resource
+- (void)updateResource:(nullable DEProspectiveResource *)prospectiveResource
                  ports:(NSArray<NSNumber *> *)portIdentifiers
-            completion:(void (^)(DEIdentifier, NSString *))completion
+            completion:(void (^)(DEIdentifier, NSString *_Nullable))completion
 {
+  DEProspectiveResource *const resource = prospectiveResource;
   if (!resource) {
     completion(DEOpaqueInvalid, nil);
     return;
   }
 
   auto __weak weakSelf = self;
-  [_resourceManager resolveProspectiveResources:@[ resource ]
-                                     completion:^(NSArray<DEResourceInfo *> *_Nonnull processedResources,
-                                                  NSDictionary<NSNumber *, DEValue *> *_Nonnull valuesByOpaque,
-                                                  NSArray<DEProspectiveResource *> *_Nonnull failures) {
-                                       auto strongSelf = weakSelf;
-                                       if (!strongSelf) {
-                                         completion(DEOpaqueInvalid, nil);
-                                         return;
-                                       }
-                                       [strongSelf->_resourceManager
-                                         uploadResourcesToEngine:processedResources
-                                                      completion:^(NSArray<DEResourceInfo *> *completedResources) {
-                                                        dispatch_async(dispatch_get_main_queue(), ^{
-                                                          DEResourceInfo *info = completedResources.firstObject;
-                                                          NSString *name = @"";
-                                                          if (info.name.length > 0) {
-                                                            name = [info.name stringByDeletingPathExtension];
-                                                          }
-                                                          completion(resource.opaque, name);
-                                                        });
-                                                      }];
-                                     }];
+  [_resourceManager
+    resolveProspectiveResources:@[ resource ]
+                     completion:^(NSArray<DEResourceInfo *> *_Nonnull processedResources,
+                                  NSDictionary<NSNumber *, DEValue *> *_Nonnull valuesByOpaque,
+                                  NSArray<DEProspectiveResource *> *_Nonnull failures) {
+                       auto strongSelf = weakSelf;
+                       if (!strongSelf || processedResources.count == 0) {
+                         completion(DEOpaqueInvalid, nil);
+                         return;
+                       }
+                       [strongSelf->_resourceManager
+                         uploadResourcesToEngine:processedResources
+                                      completion:^(NSArray<DEResourceInfo *> *_Nullable completedResources) {
+                                        dispatch_async(dispatch_get_main_queue(), ^{
+                                          DEResourceInfo *const info = completedResources.firstObject
+                                            ?: [strongSelf->_resourceManager resourceInfoForOpaque:resource.opaque];
+                                          if (!info) {
+                                            completion(DEOpaqueInvalid, nil);
+                                            return;
+                                          }
+                                          completion(resource.opaque, info.name.stringByDeletingPathExtension ?: @"");
+                                        });
+                                      }];
+                     }];
 }
 
 - (void)replaceResourceWithId:(DEIdentifier)resourceID
@@ -3235,15 +3284,21 @@ static DEComponentAndValues *_DECanonicalRepresentation(DEComponentAndValues *co
               patchesToRename:(std::unordered_set<DEIdentifier>)patchesToRename
                    completion:(void (^)(BOOL, DEIdentifier))completion
 {
+  if (!self.composition) {
+    completion(NO, DEOpaqueInvalid);
+    return;
+  }
   auto __weak weakSelf = self;
 
   // Create prospective resource and upload to engine.
   DEProspectiveResource *prospectiveResource = [DEProspectiveResource resourceWithURL:resourceURL liveResource:NO];
   [self updateResource:prospectiveResource
                  ports:ports
-            completion:^(DEIdentifier updatedResourceId, NSString *resourceName) {
+            completion:^(DEIdentifier updatedResourceId, NSString *_Nullable updatedResourceName) {
               auto strongSelf = weakSelf;
-              if (!strongSelf) {
+              DEComposition *const composition = strongSelf.composition;
+              NSString *const resourceName = updatedResourceName;
+              if (!composition || !resourceName) {
                 completion(NO, updatedResourceId);
                 return;
               }
@@ -3257,19 +3312,19 @@ static DEComponentAndValues *_DECanonicalRepresentation(DEComponentAndValues *co
               // Update patches in containers to reflect the new name.
               DEComposition *newComposition;
               if (!patchesToRename.empty()) {
-                newComposition = [self.composition compositionUpdatedPatchesNames:patchesToRename newName:resourceName];
+                newComposition = [composition compositionUpdatedPatchesNames:patchesToRename newName:resourceName];
               } else {
-                newComposition = self.composition;
+                newComposition = composition;
               }
-              DECompositionDiff *compositionDiff = [DECompositionDiff diffChangesFromComposition:self.composition
+              DECompositionDiff *compositionDiff = [DECompositionDiff diffChangesFromComposition:composition
                                                                                    toComposition:newComposition];
 
               // Apply new values and updates.
-              BOOL result = [self _finishAndApplyValues:portsAndValues
-                                       removePortValues:nil
-                                        uploadResources:nil
-                                sendCompositionToEngine:compositionDiff
-                                  startPriorityRenderer:nil];
+              BOOL result = [strongSelf _finishAndApplyValues:portsAndValues
+                                             removePortValues:nil
+                                              uploadResources:nil
+                                      sendCompositionToEngine:compositionDiff
+                                        startPriorityRenderer:nil];
 
               completion(result, updatedResourceId);
             }];
@@ -3344,10 +3399,13 @@ static DEComponentAndValues *_DECanonicalRepresentation(DEComponentAndValues *co
 - (DECompactIdentifierRegistry *)compactIdentifierRegistryForResources
 {
   DEReportMustFixIfNotMainThread();
-  if (!_resourceRegistry) {
-    _resourceRegistry = [DECompactIdentifierRegistry newWithResourceIdentifiers:_resourceIdentifiers.allObjects];
+  if (DECompactIdentifierRegistry *const registry = _resourceRegistry) {
+    return registry;
   }
-  return _resourceRegistry;
+  DECompactIdentifierRegistry *const registry =
+    [DECompactIdentifierRegistry newWithResourceIdentifiers:_resourceIdentifiers.allObjects];
+  _resourceRegistry = registry;
+  return registry;
 }
 
 #pragma mark - Containers
@@ -3364,9 +3422,11 @@ static BOOL _externalComponentContainsComponent(DEExternalComponent *external, D
 - (NSDictionary<NSNumber *, DEValue *> *)staticPortValuesForContainer:(DEPatchContainer *)container
 {
   DEReportMustFixIfNotMainThread();
-  return [[self class] staticPortValuesForContainer:container
-                                        composition:_composition
-                                     documentValues:_portValuesManager.staticPortValues];
+  NSDictionary<NSNumber *, DEValue *> *const values = _portValuesManager.staticPortValues;
+  DEComposition *const composition = _composition;
+  return composition
+    ? [[self class] staticPortValuesForContainer:container composition:composition documentValues:values]
+    : values;
 }
 
 + (NSDictionary<NSNumber *, DEValue *> *)staticPortValuesForContainer:(DEPatchContainer *)container
@@ -3387,25 +3447,31 @@ static BOOL _externalComponentContainsComponent(DEExternalComponent *external, D
 
 #pragma mark - Comments
 
-- (DECommentMembership *)commentMembershipForContainer:(DEPatchContainer *)container
+- (nullable DECommentMembership *)commentMembershipForContainer:(DEPatchContainer *)container
 {
   DEReportMustFixIfNotMainThread();
+  DEComposition *const composition = _composition;
+  if (!composition) {
+    return nil;
+  }
   auto &cacheEntry = _commentMemberships[container.identifier];
   if (cacheEntry.container != container || cacheEntry.revision != self.revision || !cacheEntry.membership) {
     cacheEntry.container = container;
     cacheEntry.revision = self.revision;
     cacheEntry.membership = [self commentMembershipForContainer:container
-                                                    composition:_composition
+                                                    composition:composition
                                                      portValues:[self staticPortValuesForContainer:container]];
   }
   return cacheEntry.membership;
 }
 
-- (DIdentifierDictionary<DEPatchViewLayout *> *)patchLayoutsForContainer:(DEPatchContainer *)container
+- (nullable DIdentifierDictionary<DEPatchViewLayout *> *)patchLayoutsForContainer:(DEPatchContainer *)container
 {
-  return [self _patchLayoutsForContainer:container
-                             composition:_composition
-                              portValues:[self staticPortValuesForContainer:container]];
+  DEComposition *const composition = self.composition;
+  return composition ? [self _patchLayoutsForContainer:container
+                                           composition:composition
+                                            portValues:[self staticPortValuesForContainer:container]]
+                     : nil;
 }
 
 - (DIdentifierDictionary<DEPatchViewLayout *> *)_patchLayoutsForContainer:(DEPatchContainer *)container

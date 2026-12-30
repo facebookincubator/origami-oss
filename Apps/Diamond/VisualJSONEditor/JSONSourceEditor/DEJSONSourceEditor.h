@@ -40,8 +40,8 @@ D_INIT_AND_NEW_UNAVAILABLE
 /// Returns the result from the editor using the specified reading options.
 - (id)jsonWithReadingOptions:(NSJSONReadingOptions)readingOptions;
 
-/// Sets the text to be the specified JSON using the specified writing options.
-- (void)setJSON:(id)json withWritingOptions:(NSJSONWritingOptions)writingOptions;
+/// Sets the text to be the specified JSON using the specified writing options, or clears it for nil.
+- (void)setJSON:(nullable id)json withWritingOptions:(NSJSONWritingOptions)writingOptions;
 
 - (void)performSyntaxHighlight;
 

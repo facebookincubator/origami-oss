@@ -19,9 +19,12 @@
 #import <Common/DDocument.h>
 #import <Common/NSURL+OrigamiDocument.h>
 #import <EditorLib/DEDocument+Testing.h>
+#import <EditorLib/DEModelController.h>
 #import <EditorLib/DEPatchLibrary.h>
 #import <EditorLib/DEPatchUpgradeController.h>
+#import <EditorLib/DEResourceManager.h>
 #import <EditorLib/DESharedPatchLoader.h>
+#import <EditorUtils/DEUndoManager.h>
 #import <EngineBridge/DEEngineBridge.h>
 #import <Model/DEComposition.h>
 #import <Utils/NSArray+DAdditions.h>
@@ -45,11 +48,12 @@ NS_ASSUME_NONNULL_BEGIN
          foundOutdatedPatches:nil];
   [self waitForExpectations:@[ expectation ] timeout:10];
   const auto library = [DEPatchLibrary sharedLibrary];
-  DEModelController *const modelController = [[DEModelController alloc] initWithEngineBridge:nil
-                                                                                 undoManager:nil
-                                                                               initialDevice:nil
-                                                                             resourceManager:nil
-                                                                                patchLibrary:library];
+  DEModelController *const modelController =
+    [[DEModelController alloc] initWithEngineBridge:[DEEngineBridge newForPatchLoading]
+                                        undoManager:[DEUndoManager new]
+                                      initialDevice:nil
+                                    resourceManager:[[DEResourceManager alloc] initWithInitialDevice:nil document:nil]
+                                       patchLibrary:library];
   const auto patchUpgradeController = [[DEPatchUpgradeController alloc] initWithDelegate:nil
                                                                          modelController:modelController];
 
