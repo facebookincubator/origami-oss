@@ -30,6 +30,8 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 // Inputs to the picker
 @property (nonatomic, copy) NSArray<DEDeviceInfo *> *simulatedDevices;
+/// Bundles of the user's own devices, listed under Custom and editable.
+@property (nonatomic, copy) NSSet<NSURL *> *customDeviceURLs;
 
 @property (nonatomic, strong) DEDeviceInfo *device;
 @property (nonatomic, copy) NSString *deviceColor;
@@ -50,5 +52,11 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 - (void)devicePicker:(DEDevicePickerController *)picker pickedSimulatedDevice:(DEDeviceInfo *)device;
 - (void)devicePicker:(DEDevicePickerController *)picker pickedDeviceColor:(NSString *)deviceColor;
+
+@optional
+
+- (void)devicePickerCreateCustomDevice:(DEDevicePickerController *)picker;
+/// Edit a custom device, or with nil, manage them all.
+- (void)devicePicker:(DEDevicePickerController *)picker editCustomDevice:(DEDeviceInfo *)device;
 
 @end

@@ -64,7 +64,11 @@ D_INIT_WITH_FRAME_UNAVAILABLE
 
 @property (nonatomic, copy) NSArray<__kindof NSView<DEUIWithSizeConstraints> *> *buttons;
 
-@property (nonatomic, readonly) CGFloat labelWidth;
+/// The label column's least width; it grows with the row unless labelWidthIsFixed.
+@property (nonatomic, assign) CGFloat labelWidth;
+@property (nonatomic, assign) BOOL labelWidthIsFixed;
+/// Whether values keep room for a publish button so they line up across rows. YES by default.
+@property (nonatomic, assign) BOOL reservesPublishButtonSpace;
 
 @property (nonatomic, weak) id<DEInspectorRowDelegate> delegate;
 

@@ -61,7 +61,9 @@ static const CGFloat padding = 6;
   for (DEInspectorRow *row in _rows) {
     rowHeight += MAX(row.requiredHeight, _minRowHeight);
   }
-  return {.width = 0, .height = (rowHeight + (_rows.count - 1) * padding)};
+  // Padding goes between rows; none without rows (count - 1 would wrap around).
+  const CGFloat paddingCount = _rows.count > 0 ? (CGFloat)(_rows.count - 1) : 0;
+  return {.width = 0, .height = (rowHeight + paddingCount * padding)};
 }
 
 - (void)layout

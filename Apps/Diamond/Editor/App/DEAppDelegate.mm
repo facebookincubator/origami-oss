@@ -62,6 +62,7 @@
 #import <EditorLibSwift/EditorLibSwift-Swift.h>
 #import <EditorMCP/DEMCPServerController.h>
 #import <EditorUI/DEDebugConsoleHostWindow.h>
+#import <EditorUI/DEDeviceBuilderWindowController.h>
 #import <EditorUI/DEEditorViewController.h>
 #import <EditorUI/DEEditorWindow.h>
 #import <EditorUI/DEEditorWindowController.h>
@@ -178,7 +179,6 @@ static NSString *const kComponentUpgradeAlertSuppressionKey = @"ComponentUpgrade
   // will report issues as well.
   [DECrashManager setupWithSessionId:[NSUUID UUID].UUIDString];
 
-
   [DELoginInstaller install];
   [DEPixelcloudInstaller install];
   [DEHelpLinksInstaller install];
@@ -188,7 +188,6 @@ static NSString *const kComponentUpgradeAlertSuppressionKey = @"ComponentUpgrade
   [self registerForURLSchemes];
 
   [[DEAnalytics sharedAnalytics] trackEventWithName:DEAnalyticsEvent.AppOpen];
-
 
   [self removeInternalMenuItemsFromMainMenu:[NSApp mainMenu]];
   [self _addLoginMenuItems];
@@ -241,7 +240,6 @@ static NSString *const kComponentUpgradeAlertSuppressionKey = @"ComponentUpgrade
 
   // Configure our appearance for light/dark mode
   [[DEAppAppearanceManager sharedInstance] beginMonitoring];
-
 }
 
 - (IBAction)forceLoadPatchesIfNeeded:(id)sender
@@ -406,6 +404,20 @@ static NSString *const kComponentUpgradeAlertSuppressionKey = @"ComponentUpgrade
   [DECrashManager applicationDidResignActive];
 }
 
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
+{
+  // Documents have asked about theirs by now. The device builder is no document, so it asks here.
+  for (NSWindow *window in sender.windows) {
+    if ([window.windowController isKindOfClass:[DEDeviceBuilderWindowController class]] &&
+        [(DEDeviceBuilderWindowController *)window.windowController askAboutUnsavedChanges:^(BOOL proceed) {
+          [sender replyToApplicationShouldTerminate:proceed];
+        }]) {
+      return NSTerminateLater;
+    }
+  }
+  return NSTerminateNow;
+}
+
 - (void)applicationWillTerminate:(NSNotification *)notification
 {
   {
@@ -424,7 +436,6 @@ static NSString *const kComponentUpgradeAlertSuppressionKey = @"ComponentUpgrade
 
   [[DEAnalytics sharedAnalytics] trackEventWithName:DEAnalyticsEvent.AppClose
                                            userInfo:NSApplication.lifecycleEventUserInfo];
-
 }
 
 // NB: Both of these methods are required to correctly re-open the welcome window after closing an untitled document.
@@ -827,6 +838,16 @@ static NSString *const kComponentUpgradeAlertSuppressionKey = @"ComponentUpgrade
   }
 }
 
+#pragma mark - Device Builder
+
+- (IBAction)showDeviceBuilder:(id)sender
+{
+  // Not from a document, so no "Use in Document".
+  DEDeviceBuilderWindowController *builder = [DEDeviceBuilderWindowController sharedController];
+  builder.useDeviceHandler = nil;
+  [builder showWindow:sender];
+}
+
 #pragma mark - Welcome Window
 
 - (IBAction)showWelcomeWindow:(id)sender
@@ -1077,7 +1098,6 @@ static NSString *const kComponentUpgradeAlertSuppressionKey = @"ComponentUpgrade
     [helpMenu.submenu removeItem:reportBug];
   }
 }
-
 
 - (void)_addLoginMenuItems
 {

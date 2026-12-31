@@ -77,6 +77,8 @@ static inline DEEdgeInsets DEEdgeInsetsInvert(DEEdgeInsets inset)
 
 @implementation DEViewerView {
   CALayer *_deviceBackgroundLayer;
+  // The device's images, kept while their files are unchanged so a device updated again and again doesn't reload them.
+  NSDictionary<NSString *, NSImage *> *_deviceImagesByFile;
   DEView *_deviceOverlay;
   DEView *_screen;
   NSView *_rendererView;
@@ -98,6 +100,9 @@ static inline DEEdgeInsets DEEdgeInsetsInvert(DEEdgeInsets inset)
 
   CGFloat _defaultDeviceOrientationDegrees;
   CGFloat _deviceOrientationDegreesStatic;
+  // How the last layout placed the hands, kept to invert it.
+  CGFloat _handsTargetScale;
+  CGSize _handSideFactor;
   CGFloat _interfaceOrientationDegreesStatic;
 
   CGSize _deviceImageSize;
@@ -230,6 +235,21 @@ static inline DEEdgeInsets DEEdgeInsetsInvert(DEEdgeInsets inset)
   [self setNeedsLayout];
 }
 
+- (nullable NSImage *)_deviceImageAtURL:(nullable NSURL *)url
+                            loadingInto:(NSMutableDictionary<NSString *, NSImage *> *)imagesByFile
+{
+  if (!url) {
+    return nil;
+  }
+  NSDate *modified;
+  [url removeCachedResourceValueForKey:NSURLContentModificationDateKey];
+  [url getResourceValue:&modified forKey:NSURLContentModificationDateKey error:nil];
+  NSString *const file = [NSString stringWithFormat:@"%@ %f", url.path, modified.timeIntervalSinceReferenceDate];
+  NSImage *image = _deviceImagesByFile[file] ?: [[NSImage alloc] initWithContentsOfURL:url];
+  imagesByFile[file] = image;
+  return image;
+}
+
 - (void)_updateDeviceImage
 {
   if (_device) {
@@ -252,19 +272,20 @@ static inline DEEdgeInsets DEEdgeInsetsInvert(DEEdgeInsets inset)
 
       // Get the background image, if there is one for this device.
       NSURL *deviceBackgroundImageURL = _device.deviceImages[deviceColor]; // Can be nil
-      NSImage *deviceBackgroundImage =
-        deviceBackgroundImageURL ? [[NSImage alloc] initWithContentsOfURL:deviceBackgroundImageURL] : nil;
+      NSMutableDictionary<NSString *, NSImage *> *imagesByFile = [NSMutableDictionary dictionary];
+      NSImage *deviceBackgroundImage = [self _deviceImageAtURL:deviceBackgroundImageURL loadingInto:imagesByFile];
 
       // Get the overlay image, if there is one for this device.
       NSURL *deviceOverlayImageURL = _device.deviceOverlayImages[deviceColor]; // Can be nil
-      NSImage *deviceOverlayImage =
-        deviceOverlayImageURL ? [[NSImage alloc] initWithContentsOfURL:deviceOverlayImageURL] : nil;
+      NSImage *deviceOverlayImage = [self _deviceImageAtURL:deviceOverlayImageURL loadingInto:imagesByFile];
+      _deviceImagesByFile = imagesByFile;
 
       // Both device images should be the same size, so we just use whichever one exists for calculations.
       NSImage *deviceImage = deviceBackgroundImage ?: deviceOverlayImage;
-      BOOL hasImage = deviceImage != nil;
-
       CGFloat contentsScale = _device.screenScale * _device.deviceImageScale;
+      // At a scale of 0 the image would be infinitely large, which Core Animation raises an exception for.
+      BOOL hasImage = deviceImage != nil && contentsScale > 0;
+
       CGSize imageSize = hasImage ? (CGSize) {
           deviceImage.size.width / contentsScale,
           deviceImage.size.height / contentsScale,
@@ -336,6 +357,7 @@ static inline DEEdgeInsets DEEdgeInsetsInvert(DEEdgeInsets inset)
         _screenBackingLayer.bounds = CGRectInset((CGRect) {.size = _device.defaultScreenSize}, -1, -1);
       }
     } else {
+      _deviceImagesByFile = nil;
       _deviceImageSize = CGSizeZero;
       _deviceInsets = NSEdgeInsetsZero;
       _screenInsets = NSEdgeInsetsZero;
@@ -390,7 +412,7 @@ static inline DEEdgeInsets DEEdgeInsetsInvert(DEEdgeInsets inset)
   _deviceOrientationDegreesStatic = deviceOrientationDegreesStatic;
 
   // Turns off hands on non-default orientation.
-  if (_deviceOrientationDegreesStatic != _defaultDeviceOrientationDegrees) {
+  if (_deviceOrientation != _device.defaultDeviceOrientation) {
     self.showHand = NO;
   }
 
@@ -809,6 +831,8 @@ static CGFloat transition(CGFloat a, CGFloat b, CGFloat progress)
     center.x + _device.handsImageOffset.width * targetScale * handSideFactor.width,
     center.y + _device.handsImageOffset.height * targetScale * handSideFactor.height,
   };
+  _handsTargetScale = targetScale;
+  _handSideFactor = handSideFactor;
 
   // Show hands based on hand and device showing progress.
   CGFloat handsOpacity = showHandProgress * showDeviceProgress;
@@ -1087,15 +1111,72 @@ static CGFloat transition(CGFloat a, CGFloat b, CGFloat progress)
   return nil;
 }
 
+- (BOOL)canShowHands
+{
+  return !_device.viewerWindowNative && _device.handsImages.count > 0 &&
+    _deviceOrientation == _device.defaultDeviceOrientation;
+}
+
+- (CGRect)handsRect
+{
+  NSImage *hand = [_handsLayer.contents isKindOfClass:[NSImage class]] ? _handsLayer.contents : nil;
+  if (!_showHand || !self.canShowHands || _handsLayer.hidden || !hand || _handsLayer.contentsScale <= 0) {
+    return CGRectNull;
+  }
+  CGSize pixels = CGSizeZero;
+  for (NSImageRep *rep in hand.representations) {
+    if (rep.pixelsWide > pixels.width) {
+      pixels = CGSizeMake(rep.pixelsWide, rep.pixelsHigh);
+    }
+  }
+  // The layer centers the hand on its bounds at the hand's own size, its pixels over the contents scale.
+  const CGSize size = {pixels.width / _handsLayer.contentsScale, pixels.height / _handsLayer.contentsScale};
+  const CGRect bounds = _handsLayer.bounds;
+  const CGRect content = {{CGRectGetMidX(bounds) - size.width / 2, CGRectGetMidY(bounds) - size.height / 2}, size};
+  return [self.layer convertRect:content fromLayer:_handsLayer];
+}
+
+- (CGSize)handsImageOffset:(CGSize)offset movedBy:(CGSize)delta
+{
+  if (_handsTargetScale <= 0 || _handSideFactor.width == 0 || _handSideFactor.height == 0) {
+    return offset;
+  }
+  return {
+    offset.width + delta.width / (_handsTargetScale * _handSideFactor.width),
+    offset.height + delta.height / (_handsTargetScale * _handSideFactor.height),
+  };
+}
+
 - (void)setShowHand:(BOOL)showHand
 {
-  DSetterReturnIfSameValue(_showHand, showHand);
+  [self setShowHand:showHand animated:YES];
+}
+
+- (void)setShowHand:(BOOL)showHand animated:(BOOL)animated
+{
+  const BOOL changed = showHand != _showHand;
+  // Unanimated, it still finishes a slide under way.
+  if (!changed && animated) {
+    return;
+  }
 
   _showHand = showHand;
+  if (changed && showHand) {
+    // setDevice: loads the hand only while hands show, so a hand turned on afterwards needs its image now.
+    _handsLayer.hidden = NO;
+    _handsLayer.contents = [self currentHandAtIndex:_handIndex];
+  }
 
-  [self _setValue:showHand forAnimatedKey:@"showHandProgress"];
+  if (animated) {
+    [self _setValue:showHand forAnimatedKey:@"showHandProgress"];
+  } else {
+    [self pop_removeAnimationForKey:@"showHandProgress"];
+    self.showHandProgress = showHand ? 1 : 0;
+  }
 
-  [self.appearanceDelegate viewerDidUpdateAppearance];
+  if (changed) {
+    [self.appearanceDelegate viewerDidUpdateAppearance];
+  }
   [self setNeedsLayout];
 }
 

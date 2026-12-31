@@ -33,6 +33,10 @@ D_EXTERN NSString *const DEDefaultMacOSDeviceKey;
 
 + (DEDeviceLibrary *)sharedLibrary;
 
+/// For tests: loads devices from these folders instead of the app's.
+- (instancetype)initWithBuiltinDeviceDirectory:(nullable NSURL *)builtinDeviceDirectory
+                           userDeviceDirectory:(nullable NSURL *)userDeviceDirectory;
+
 - (DEDeviceInfo *)defaultDevice;
 
 /// Returns the device with the deviceKey, if it exists.
@@ -40,9 +44,23 @@ D_EXTERN NSString *const DEDefaultMacOSDeviceKey;
 
 @property (nonatomic, readonly, copy) NSArray<DEDeviceInfo *> *devices;
 
+/// Devices in the user's device folder, which can be edited and removed.
+@property (nonatomic, readonly, copy) NSArray<DEDeviceInfo *> *userDevices;
+
+/// Whether the device was loaded from the user's device folder.
+- (BOOL)isUserDevice:(DEDeviceInfo *)device;
+
 - (nullable NSURL *)findOrCreateUserDeviceDirectoryWithError:(NSError **_Nullable)errorPtr;
 
+/// Whether this very device is in the library, not only one with its key.
+- (BOOL)hasDevice:(DEDeviceInfo *)device;
+
+/// Adds the device, replacing the one from the same bundle, and tells observers. Another bundle can have the same key,
+/// such as a copy made in the Finder: it stays.
 - (void)registerDevice:(DEDeviceInfo *)device;
+
+/// Removes the device and tells observers. Leaves the disk alone.
+- (void)unregisterDevice:(DEDeviceInfo *)device;
 
 - (void)addObserver:(id<DEDeviceLibraryObserver>)observer;
 - (void)removeObserver:(id<DEDeviceLibraryObserver>)observer;
@@ -52,6 +70,10 @@ D_EXTERN NSString *const DEDefaultMacOSDeviceKey;
 @protocol DEDeviceLibraryObserver
 
 - (void)deviceLibrary:(DEDeviceLibrary *)deviceLibrary addedDevice:(DEDeviceInfo *)device;
+
+@optional
+
+- (void)deviceLibrary:(DEDeviceLibrary *)deviceLibrary removedDevice:(DEDeviceInfo *)device;
 
 @end
 

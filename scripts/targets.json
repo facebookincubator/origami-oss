@@ -1859,7 +1859,16 @@
     "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/DEShareServiceController.mm",
     "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/DEShareServiceMetadata.mm",
     "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/ShareDestinationsProviders/DEMirrorToDeviceShareDestinationProvider.mm",
-    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/ShareDestinationsProviders/DESaveToDeviceShareDestinationProvider.mm"
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/ShareDestinationsProviders/DESaveToDeviceShareDestinationProvider.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DECustomDeviceDraft.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DECustomDeviceImageAnalysis.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DECustomDeviceStore.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderCanvasView.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderFileController.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderFramePlacement.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderInspectorViewController.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderPreviewView.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderWindowController.mm"
    ],
    "public_headers": {
     "EditorUI/DEEditorToolbarController.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DEEditorToolbarController.h",
@@ -1906,7 +1915,16 @@
     "EditorUI/DEShareServiceController.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/DEShareServiceController.h",
     "EditorUI/DEShareServiceMetadata.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/DEShareServiceMetadata.h",
     "EditorUI/DEMirrorToDeviceShareDestinationProvider.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/ShareDestinationsProviders/DEMirrorToDeviceShareDestinationProvider.h",
-    "EditorUI/DESaveToDeviceShareDestinationProvider.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/ShareDestinationsProviders/DESaveToDeviceShareDestinationProvider.h"
+    "EditorUI/DESaveToDeviceShareDestinationProvider.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/Sharing/ShareDestinationsProviders/DESaveToDeviceShareDestinationProvider.h",
+    "EditorUI/DECustomDeviceDraft.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DECustomDeviceDraft.h",
+    "EditorUI/DECustomDeviceImageAnalysis.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DECustomDeviceImageAnalysis.h",
+    "EditorUI/DECustomDeviceStore.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DECustomDeviceStore.h",
+    "EditorUI/DEDeviceBuilderCanvasView.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderCanvasView.h",
+    "EditorUI/DEDeviceBuilderFileController.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderFileController.h",
+    "EditorUI/DEDeviceBuilderFramePlacement.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderFramePlacement.h",
+    "EditorUI/DEDeviceBuilderInspectorViewController.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderInspectorViewController.h",
+    "EditorUI/DEDeviceBuilderPreviewView.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderPreviewView.h",
+    "EditorUI/DEDeviceBuilderWindowController.h": "Apps/Diamond/Editor/EditorUI/EditorUI/Controllers/DeviceBuilder/DEDeviceBuilderWindowController.h"
    },
    "header_prefix": "EditorUI",
    "cflags": [
@@ -1918,7 +1936,8 @@
    "frameworks": [
     "Foundation",
     "Cocoa",
-    "QuartzCore"
+    "QuartzCore",
+    "UniformTypeIdentifiers"
    ],
    "deps": [
     "DEReportObjC",
@@ -9477,7 +9496,8 @@
    "srcs": [
     "Apps/Diamond/Editor/EditorUI/EditorUITests/DEDebugConsoleCommandControllerTest.mm",
     "Apps/Diamond/Editor/EditorUI/EditorUITests/DEDebugConsoleTextViewTests.mm",
-    "Apps/Diamond/Editor/EditorUI/EditorUITests/DEDebugCreateComponentLibraryMakerCommandTests.mm"
+    "Apps/Diamond/Editor/EditorUI/EditorUITests/DEDebugCreateComponentLibraryMakerCommandTests.mm",
+    "Apps/Diamond/Editor/EditorUI/EditorUITests/DEDeviceBuilderTests.mm"
    ],
    "cflags": [
     "-Wno-mismatched-tags",
@@ -9677,6 +9697,7 @@
     "Apps/Diamond/Editor/Inspector/InspectorTests/DEHairlineBorderViewTests.mm",
     "Apps/Diamond/Editor/Inspector/InspectorTests/DEInspectorAutocompleteTextFieldTests.mm",
     "Apps/Diamond/Editor/Inspector/InspectorTests/DEInspectorRecentFontCacheTests.mm",
+    "Apps/Diamond/Editor/Inspector/InspectorTests/DEInspectorRowTests.mm",
     "Apps/Diamond/Editor/Inspector/InspectorTests/DEInspectorSectionViewTests.mm"
    ],
    "cflags": [

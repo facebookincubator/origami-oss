@@ -319,11 +319,14 @@ static CGFloat const kDEViewerParentWindowPadding = 20.f;
 {
   DSetterReturnIfEqualPointers_DOES_NOT_CHECK_OBJECT_EQUALITY_AND_SHOULD_RARELY_BE_USED(_device, device);
 
+  const CGSize oldDefaultSize = _device.defaultScreenSize;
   _device = [device copy];
   _viewerController.device = device;
 
-  // Only update our initial device frames when the actual device changes and not just the size
-  if (![_lastDeviceKey isEqualToString:device.key]) {
+  // Only update our initial device frames when the actual device changes, or a custom device's screen is edited, and
+  // not just the size
+  const BOOL edited = !device.viewerWindowIsResizable && !CGSizeEqualToSize(oldDefaultSize, device.defaultScreenSize);
+  if (edited || ![_lastDeviceKey isEqualToString:device.key]) {
     _lastDeviceKey = [device.key copy];
     if (![self fullscreenViewer]) {
       [self updateViewerWindowFramesForDevice:device animated:YES];

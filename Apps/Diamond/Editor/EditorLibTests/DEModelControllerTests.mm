@@ -52,6 +52,7 @@
 #import <Model/DELayer.h>
 #import <Model/DELayerHierarchy.h>
 #import <Model/DELayerHierarchyEdit.h>
+#import <Model/DEPatchEditorData+Utils.h>
 #import <Model/DEPatchGraphDiff.h>
 #import <Model/DEPatchInstance+JS.h>
 #import <Model/DEPatchModel+Classifications.h>
@@ -289,6 +290,70 @@
   }];
   XCTAssertTrue([testEditor.editor insertInsertionModel:insertionModel priorityRenderer:nil error:nil]);
   return patch;
+}
+
+- (void)testEditingSelectedDeviceRefreshesDocumentMetadataWithoutChangingItsKey
+{
+  DTComposition c = DTComposition(1).child(DTScreen(2000));
+  NSError *error = nil;
+  DETestEditor *editor = [DETestEditor editorFromTestComposition:c settings:_settings test:self error:&error];
+  XCTAssertNil(error);
+  DEModelController *model = editor.modelController;
+  NSMutableDictionary *info = [@{
+    @"key" : @"custom.test",
+    @"displayName" : @"Test Phone",
+    @"screenSize" : @[ @393, @852 ],
+    @"screenScale" : @3,
+    @"platform" : @"iOS",
+    @"type" : @"phone",
+  } mutableCopy];
+  model.device = [DEDeviceInfo deviceWithSerializedRepresentation:info bundleURL:nil];
+  XCTAssertEqualObjects(model.composition.root.editorData.dictionaryRepresentation[@"selectedDevice"], @"custom.test");
+
+  info[@"screenSize"] = @[ @410, @880 ];
+  info[@"screenScale"] = @2;
+  info[@"platform"] = @"Android";
+  info[@"type"] = @"tablet";
+  info[@"deviceIdentifier"] = @"test-v2";
+  model.device = [DEDeviceInfo deviceWithSerializedRepresentation:info bundleURL:nil];
+  NSDictionary *saved = model.composition.root.editorData.dictionaryRepresentation;
+  XCTAssertEqualObjects(saved[@"selectedDevice"], @"custom.test");
+  XCTAssertEqualObjects(saved[@"selectedScreenSize"], info[@"screenSize"]);
+  XCTAssertEqualObjects(saved[@"selectedScreenScale"], @2);
+  XCTAssertEqualObjects(saved[@"selectedPlatform"], @"Android");
+  XCTAssertEqualObjects(saved[@"selectedType"], @"tablet");
+  XCTAssertEqualObjects(saved[@"selectedDeviceIdentifier"], @"test-v2");
+
+  DEComposition *unchanged = model.composition;
+  model.device = [DEDeviceInfo deviceWithSerializedRepresentation:info bundleURL:nil];
+  XCTAssertTrue(model.composition == unchanged);
+
+  // Rotating the viewer swaps the screen size, which isn't a change to the device.
+  using diamond::engine::DeviceOrientation;
+  using diamond::engine::InterfaceOrientation;
+  auto rotated = [&info]() {
+    DEDeviceInfo *device = [DEDeviceInfo deviceWithSerializedRepresentation:info bundleURL:nil];
+    return [device withViewerScreenSize:device.defaultScreenSize
+                      deviceOrientation:DeviceOrientation::DeviceLandscapeLeft
+                   interfaceOrientation:InterfaceOrientation::InterfaceLandscapeRight
+            defaultInterfaceOrientation:device.defaultInterfaceOrientation];
+  };
+  model.device = rotated();
+  XCTAssertTrue(CGSizeEqualToSize(model.device.screenSize, CGSizeMake(880, 410)));
+  XCTAssertTrue(model.composition == unchanged);
+
+  // An edit made while the viewer is rotated saves the size as the device is held by default.
+  info[@"screenSize"] = @[ @420, @900 ];
+  model.device = rotated();
+  XCTAssertEqualObjects(model.composition.root.editorData.dictionaryRepresentation[@"selectedScreenSize"],
+                        (@[ @420, @900 ]));
+
+  // So does a device held in landscape by default.
+  info[@"defaultDeviceOrientation"] = @"LandscapeLeft";
+  info[@"screenSize"] = @[ @900, @420 ];
+  model.device = [DEDeviceInfo deviceWithSerializedRepresentation:info bundleURL:nil];
+  XCTAssertEqualObjects(model.composition.root.editorData.dictionaryRepresentation[@"selectedScreenSize"],
+                        (@[ @900, @420 ]));
 }
 
 - (void)test_insertingAnInsertionModel_notifiesObserversWithUpdatedRootAndDiff

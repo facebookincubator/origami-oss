@@ -94,6 +94,27 @@ static NSString *const kDEDevicePickerTypeCustom = @"custom";
   [self _updateButton];
 }
 
+- (void)setCustomDeviceURLs:(NSSet<NSURL *> *)customDeviceURLs
+{
+  if ([_customDeviceURLs isEqualToSet:customDeviceURLs]) {
+    return;
+  }
+  _customDeviceURLs = [customDeviceURLs copy];
+  [self _updateButton];
+}
+
+- (BOOL)_isCustomDevice:(nullable DEDeviceInfo *)device
+{
+  return device.bundleURL && [_customDeviceURLs containsObject:(NSURL *)device.bundleURL];
+}
+
+/// Two bundles can have the same key, such as a copy made in the Finder.
+- (BOOL)_isCurrentDevice:(DEDeviceInfo *)device
+{
+  return [_device isSameBaseDevice:device] &&
+    (_device.bundleURL == device.bundleURL || [_device.bundleURL isEqual:device.bundleURL]);
+}
+
 // Can be called on BG thread initially
 - (void)setDevice:(DEDeviceInfo *)device
 {
@@ -143,8 +164,8 @@ static NSString *const kDEDevicePickerTypeCustom = @"custom";
   for (DEDeviceInfo *deviceInfo in _simulatedDevices) {
     NSString *type = deviceInfo.type.lowercaseString;
 
-    // Map unknown keys to "Custom"
-    if (![self.orderedTypes containsObject:type]) {
+    // Map unknown keys, and the user's own devices, to "Custom"
+    if (![self.orderedTypes containsObject:type] || [self _isCustomDevice:deviceInfo]) {
       type = kDEDevicePickerTypeCustom.lowercaseString;
     }
 
@@ -174,6 +195,52 @@ static NSString *const kDEDevicePickerTypeCustom = @"custom";
       [_devicePickerMenu addItem:typeMenuItem];
     }
   }
+
+  [self _addDeviceBuilderItems];
+}
+
+- (void)_addDeviceBuilderItems
+{
+  id<DEDevicePickerControllerDelegate> delegate = self.delegate;
+  const BOOL canCreate = [delegate respondsToSelector:@selector(devicePickerCreateCustomDevice:)];
+  const BOOL canEdit = [delegate respondsToSelector:@selector(devicePicker:editCustomDevice:)];
+  if (!canCreate && !canEdit) {
+    return;
+  }
+  [_devicePickerMenu addItem:[NSMenuItem separatorItem]];
+  if (canCreate) {
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"New Custom Device…", nil)
+                                                  action:@selector(_createCustomDevice:)
+                                           keyEquivalent:@""];
+    item.target = self;
+    item.toolTip = NSLocalizedString(@"Make a device from a picture of it in the Device Builder", nil);
+    [_devicePickerMenu addItem:item];
+  }
+  if (canEdit) {
+    const BOOL editsCurrent = [self _isCustomDevice:_device];
+    if (editsCurrent || _customDeviceURLs.count > 0) {
+      NSString *title = editsCurrent
+        ? [NSString stringWithFormat:NSLocalizedString(@"Edit “%@”…", @"Device picker: edit a custom device"),
+                                     _device.displayName ?: @""]
+        : NSLocalizedString(@"Manage Custom Devices…", nil);
+      NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title
+                                                    action:@selector(_editCustomDevice:)
+                                             keyEquivalent:@""];
+      item.target = self;
+      item.representedObject = editsCurrent ? _device : nil;
+      [_devicePickerMenu addItem:item];
+    }
+  }
+}
+
+- (void)_createCustomDevice:(NSMenuItem *)sender
+{
+  [self.delegate devicePickerCreateCustomDevice:self];
+}
+
+- (void)_editCustomDevice:(NSMenuItem *)sender
+{
+  [self.delegate devicePicker:self editCustomDevice:sender.representedObject];
 }
 
 - (NSDictionary<NSString *, NSString *> *)typeNames
@@ -239,7 +306,7 @@ static NSString *const kDEDevicePickerTypeCustom = @"custom";
   BOOL hasSelectedDevice = NO;
   NSString *lastPlatformCategory = nil;
   for (DEDeviceInfo *device in devices) {
-    BOOL deviceSelected = [_device isSameBaseDevice:device];
+    BOOL deviceSelected = [self _isCurrentDevice:device];
     if (deviceSelected) {
       hasSelectedDevice = YES;
     }
@@ -345,7 +412,7 @@ static NSString *const kDEDevicePickerTypeCustom = @"custom";
   DEDeviceInfo *previousDevice = _device;
   NSString *previousDeviceColor = _deviceColor;
 
-  BOOL didChangeDevice = device && ![_device isSameBaseDevice:device];
+  BOOL didChangeDevice = device && ![self _isCurrentDevice:device];
   BOOL didChangeColor = deviceColor && ![_deviceColor isEqualToString:deviceColor];
 
   if (didChangeDevice) {

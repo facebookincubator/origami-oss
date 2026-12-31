@@ -116,6 +116,23 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
                               sharedImageBundle:[DEDeviceInfo sharedImageBundleURL]];
 }
 
++ (instancetype)deviceWithSerializedRepresentation:(NSDictionary<NSString *, id> *)serialized
+                                         bundleURL:(nullable NSURL *)bundleURL
+{
+  return [[self alloc] initWithSerializedRepresentation:serialized
+                                                baseURL:bundleURL
+                                      sharedImageBundle:[DEDeviceInfo sharedImageBundleURL]];
+}
+
+/// Image names resolve relative to the bundle, which only works when the URL names a directory (ends in a slash).
+static NSURL *_Nullable DEDeviceDirectoryURL(NSURL *_Nullable url)
+{
+  if (!url || !url.isFileURL || url.hasDirectoryPath) {
+    return url;
+  }
+  return [NSURL fileURLWithPath:url.path isDirectory:YES];
+}
+
 + (nullable NSURL *)interpretURLString:(NSString *)urlString
                       relativeToBundle:(nullable NSURL *)baseURL
                      sharedImageBundle:(nullable NSURL *)sharedImageURL
@@ -149,6 +166,8 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
     return nil;
   }
 
+  baseURL = DEDeviceDirectoryURL(baseURL);
+  _bundleURL = [baseURL copy];
   _key = DESafeString(serialized[@"key"]);
   _deviceIdentifier = DESafeString(serialized[@"deviceIdentifier"]);
   _displayName = DESafeString(serialized[@"displayName"]);
@@ -388,6 +407,7 @@ NSString *const kDEDeviceAnyPlatformName = @"Any";
   di->_key = _key;
   di->_deviceIdentifier = _deviceIdentifier;
   di->_displayName = _displayName;
+  di->_bundleURL = _bundleURL;
 
   // Copy, but for this
   di->_screenSize = screenSize;

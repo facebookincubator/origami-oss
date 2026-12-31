@@ -87,6 +87,15 @@
   XCTAssertEqualWithAccuracy(size.height, 0.0, 0.001, @"Collapsed without header should be zero");
 }
 
+- (void)testSizeThatFits_WithoutRows_IsHeaderAndInsets
+{
+  _sectionView.hasHeader = YES;
+  _sectionView.expanded = YES;
+
+  XCTAssertEqual([_sectionView.stackView sizeThatFits:CGSizeZero].height, 0);
+  XCTAssertEqualWithAccuracy([_sectionView sizeThatFits:CGSizeZero].height, 26.0 + 4.0 + 13.0, 0.001);
+}
+
 - (void)testSizeThatFits_WhenExpandedWithHeader_IncludesHeaderStackAndInsets
 {
   _sectionView.hasHeader = YES;

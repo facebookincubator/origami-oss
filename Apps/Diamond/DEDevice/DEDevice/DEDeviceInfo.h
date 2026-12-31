@@ -39,6 +39,10 @@ D_INIT_AND_NEW_UNAVAILABLE
 
 - (nullable instancetype)initWithFileURL:(NSURL *)fileURL error:(NSError **)error;
 
+/// Creates a device from an info.json's contents; image names resolve against bundleURL.
++ (instancetype)deviceWithSerializedRepresentation:(NSDictionary<NSString *, id> *)serialized
+                                         bundleURL:(nullable NSURL *)bundleURL;
+
 - (instancetype)withResizedViewer:(CGSize)size;
 
 - (instancetype)withViewerScreenSize:(CGSize)screenSize
@@ -53,6 +57,9 @@ D_INIT_AND_NEW_UNAVAILABLE
 /// This is the raw device identifier that Apple uses to identify specific models.
 @property (nullable, nonatomic, readonly, copy) NSString *deviceIdentifier;
 @property (nullable, nonatomic, readonly, copy) NSString *displayName;
+
+/// The .origamidevice bundle the device was read from, or nil for a device made in code.
+@property (nullable, nonatomic, readonly, copy) NSURL *bundleURL;
 
 /*
  Basic info for renderer
@@ -73,6 +80,9 @@ D_INIT_AND_NEW_UNAVAILABLE
 @property (nonatomic, readonly) DEEdgeInsets deviceInsets;
 
 @property (nonatomic, readonly) DEEdgeInsets safeArea;
+/// The safe area in each orientation.
+@property (nonatomic, readonly) DEEdgeInsets portraitSafeArea;
+@property (nonatomic, readonly) DEEdgeInsets landscapeSafeArea;
 
 /*
  Shadow

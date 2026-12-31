@@ -32,6 +32,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @implementation DEDeviceLibrary {
   NSHashTable<id<DEDeviceLibraryObserver>> *_observers;
+  NSURL *_Nullable _userDeviceDirectory;
+  // The user folder's path, as given and with links resolved, followed by a slash.
+  NSArray<NSString *> *_Nullable _userDevicePathPrefixes;
 }
 
 + (DEDeviceLibrary *)sharedLibrary
@@ -73,23 +76,39 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (id)init
 {
+  return [self initWithBuiltinDeviceDirectory:[self.class coreDeviceDirectory]
+                          userDeviceDirectory:[NSURL origamiApplicationSupportSubdirectory:@"Devices"]];
+}
+
+- (instancetype)initWithBuiltinDeviceDirectory:(nullable NSURL *)builtinDeviceDirectory
+                           userDeviceDirectory:(nullable NSURL *)userDeviceDirectory
+{
   self = [super init];
   if (!self) {
     return nil;
   }
 
   // Look for the device bundles
-  NSURL *deviceBundlesPath = [self.class coreDeviceDirectory];
+  NSURL *deviceBundlesPath = builtinDeviceDirectory;
 
+  _userDeviceDirectory = [userDeviceDirectory copy];
   NSError *error;
   NSURL *userBundlesPath = [self findOrCreateUserDeviceDirectoryWithError:&error];
+  if (userDeviceDirectory) {
+    // Bundles are loaded through the folder's real path, once it exists, and saved through the one given.
+    char realPath[PATH_MAX];
+    NSString *const path = userDeviceDirectory.path;
+    NSString *const resolved = realpath(userDeviceDirectory.fileSystemRepresentation, realPath)
+      ? [[NSFileManager defaultManager] stringWithFileSystemRepresentation:realPath length:strlen(realPath)]
+      : path;
+    _userDevicePathPrefixes = @[ [path stringByAppendingString:@"/"], [resolved stringByAppendingString:@"/"] ];
+  }
 
   NSArray *builtinDevices = deviceBundlesPath ? [self.class loadDevicesAtPath:deviceBundlesPath] : @[];
 
   NSArray *userDevices = userBundlesPath ? [self.class loadDevicesAtPath:userBundlesPath] : @[];
 
   _devices = [builtinDevices arrayByAddingObjectsFromArray:userDevices];
-
 
   // Sort globally so library order matches picker order, and user devices mix by platform
   _devices = [_devices sortedArrayUsingSelector:@selector(compare:)];
@@ -124,26 +143,82 @@ NS_ASSUME_NONNULL_BEGIN
   }
 }
 
+- (BOOL)hasDevice:(DEDeviceInfo *)device
+{
+  return [_devices indexOfObjectIdenticalTo:device] != NSNotFound;
+}
+
+/// Identifies what is at a URL now, whatever the path to it. Nil when nothing is.
+static id<NSObject> _Nullable DEFileIdentifier(NSURL *_Nullable url)
+{
+  NSURL *const fresh = url ? [NSURL fileURLWithPath:url.path] : nil; // URLs cache their values.
+  id<NSObject> identifier;
+  [fresh getResourceValue:&identifier forKey:NSURLFileResourceIdentifierKey error:nil];
+  return identifier;
+}
+
+/// The other devices, without earlier versions of this one: those with its key that aren't another bundle's.
+- (NSArray<DEDeviceInfo *> *)_devicesExcept:(DEDeviceInfo *)device
+{
+  id<NSObject> const identifier = DEFileIdentifier(device.bundleURL);
+  return [_devices filter:^BOOL(DEDeviceInfo *d) {
+    if (d == device || ![d.key isEqualToString:device.key]) {
+      return d != device;
+    }
+    id<NSObject> const other = DEFileIdentifier(d.bundleURL);
+    return other && ![other isEqual:identifier];
+  }];
+}
+
 - (void)registerDevice:(DEDeviceInfo *)device
 {
-  NSString *deviceKey = device.key;
-  if (!deviceKey) {
+  if (!device.key) {
     return;
   }
 
-  NSArray<DEDeviceInfo *> *devices = [_devices filter:^BOOL(DEDeviceInfo *d) {
-    return ![d.key isEqualToString:deviceKey];
-  }];
-  _devices = [devices arrayByAddingObject:device];
+  // Keep the library in picker order.
+  _devices = [[[self _devicesExcept:device] arrayByAddingObject:device] sortedArrayUsingSelector:@selector(compare:)];
 
-  for (id<DEDeviceLibraryObserver> observer in _observers) {
+  for (id<DEDeviceLibraryObserver> observer in _observers.allObjects) {
     [observer deviceLibrary:self addedDevice:device];
   }
 }
 
+- (void)unregisterDevice:(DEDeviceInfo *)device
+{
+  _devices = [self _devicesExcept:device];
+
+  for (id<DEDeviceLibraryObserver> observer in _observers.allObjects) {
+    if ([(id)observer respondsToSelector:@selector(deviceLibrary:removedDevice:)]) {
+      [observer deviceLibrary:self removedDevice:device];
+    }
+  }
+}
+
+- (NSArray<DEDeviceInfo *> *)userDevices
+{
+  return [_devices filter:^BOOL(DEDeviceInfo *d) {
+    return [self isUserDevice:d];
+  }];
+}
+
+- (BOOL)isUserDevice:(DEDeviceInfo *)device
+{
+  NSString *const bundlePath = device.bundleURL.path;
+  for (NSString *prefix in _userDevicePathPrefixes) {
+    if ([bundlePath hasPrefix:prefix]) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
 - (nullable NSURL *)findOrCreateUserDeviceDirectoryWithError:(NSError **_Nullable)errorPtr
 {
-  NSURL *userDeviceDirectory = [NSURL origamiApplicationSupportSubdirectory:@"Devices"];
+  NSURL *userDeviceDirectory = _userDeviceDirectory;
+  if (!userDeviceDirectory) {
+    return nil;
+  }
 
   NSError *error;
   BOOL ok = [[NSFileManager defaultManager] createDirectoryAtURL:userDeviceDirectory

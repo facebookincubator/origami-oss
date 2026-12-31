@@ -973,16 +973,26 @@ struct _DECommentMembershipCacheEntry {
   [self _setDevice:device];
 
   [self _updateEditorDataWithBlock:^DEPatchEditorData *(DEPatchEditorData *oldEditorData) {
-    if (![device.key isEqualToString:oldEditorData.selectedDevice.key]) {
-      auto selectedDevice = [[DESelectedDevice alloc] initWithKey:device.key
-                                                       screenSize:device.screenSize
-                                                      screenScale:device.screenScale
-                                                         platform:device.platform
-                                                       deviceType:device.type
-                                                 deviceIdentifier:device.deviceIdentifier];
-      return [oldEditorData withSelectedDevice:selectedDevice];
+    DESelectedDevice *const old = oldEditorData.selectedDevice;
+    // The screen as the device is held by default, so rotating the viewer isn't a change to the document. Neither is
+    // resizing a resizable viewer.
+    CGSize screenSize;
+    if (device.viewerWindowIsResizable) {
+      screenSize = [device.key isEqualToString:old.key] ? old.screenSize : device.screenSize;
+    } else {
+      screenSize = device.defaultScreenSize;
+      if (diamond::engine::deviceOrientationIsLandscape(device.defaultDeviceOrientation)) {
+        screenSize = CGSizeMake(screenSize.height, screenSize.width);
+      }
     }
-    return nil;
+    // An edited custom device keeps its key. Viewer reads the rest of this snapshot from the document.
+    DESelectedDevice *selectedDevice = [[DESelectedDevice alloc] initWithKey:device.key
+                                                                  screenSize:screenSize
+                                                                 screenScale:device.screenScale
+                                                                    platform:device.platform
+                                                                  deviceType:device.type
+                                                            deviceIdentifier:device.deviceIdentifier];
+    return [selectedDevice isEqual:old] ? nil : [oldEditorData withSelectedDevice:selectedDevice];
   }];
 }
 

@@ -159,8 +159,11 @@ static void _answerOnceSettled(DEModelController *_Nullable modelController,
   }
   NSString *const requested = DESafeString(arguments[@"device"]) ?: @"";
   DEDeviceLibrary *const library = [DEDeviceLibrary sharedLibrary];
-  DEDeviceInfo *const device = [library deviceWithKey:requested]
-    ?: [library.devices de_firstObjectPassingTest:^BOOL(DEDeviceInfo *candidate, NSUInteger idx, BOOL *stop) {
+  // The shown device comes first: another can have the same key or name.
+  DEDeviceInfo *const shown = modelController.device;
+  NSArray<DEDeviceInfo *> *const devices = [@[ shown ] arrayByAddingObjectsFromArray:library.devices];
+  DEDeviceInfo *const device = [shown.key isEqualToString:requested] ? shown : [library deviceWithKey:requested]
+    ?: [devices de_firstObjectPassingTest:^BOOL(DEDeviceInfo *candidate, NSUInteger idx, BOOL *stop) {
         return [candidate.displayName.lowercaseString isEqualToString:requested.lowercaseString];
       }];
   if (!device) {

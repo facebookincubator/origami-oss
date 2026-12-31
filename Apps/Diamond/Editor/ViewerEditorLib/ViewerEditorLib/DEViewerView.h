@@ -35,6 +35,13 @@ D_INIT_AND_NEW_UNAVAILABLE
 @property (nonatomic, strong) NSView *rendererView;
 
 @property (nonatomic, assign) BOOL showHand;
+- (void)setShowHand:(BOOL)showHand animated:(BOOL)animated;
+/// Whether the device has hands and is in its default orientation.
+@property (nonatomic, readonly) BOOL canShowHands;
+/// Where the hands are drawn, or CGRectNull while they are hidden.
+@property (nonatomic, readonly) CGRect handsRect;
+/// The hands image offset that moves hands drawn at offset by delta, in view coordinates.
+- (CGSize)handsImageOffset:(CGSize)offset movedBy:(CGSize)delta;
 @property (nonatomic, assign) BOOL showDevice;
 @property (nonatomic, assign) BOOL scale1x;
 @property (nonatomic, assign) BOOL autoHideTouchHint;

@@ -788,6 +788,11 @@ DQ
                                     <action selector="showAssetManager:" target="-1" id="DKB-6j-lrh"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Device Builder" id="dvB-Bl-d01">
+                                <connections>
+                                    <action selector="showDeviceBuilder:" target="dwB-rY-Wha" id="dvB-Bl-d02"/>
+                                </connections>
+                            </menuItem>
                             <menuItem isSeparatorItem="YES" id="8ad-ov-GBl"/>
                             <menuItem title="Interaction Patterns" keyEquivalent="0" id="rQj-Ze-02X">
                                 <modifierMask key="keyEquivalentModifierMask" shift="YES" command="YES"/>

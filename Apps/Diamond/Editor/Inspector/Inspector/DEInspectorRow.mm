@@ -37,6 +37,7 @@
 @property (nonatomic, readonly, strong) DEInspectorPublishPortButton *publishButton;
 @property (nonatomic, readonly, strong) NSView<DEUIWithSizeConstraints> *valueView;
 @property (nonatomic, assign) DEInspectorRowContext context;
+@property (nonatomic, assign) BOOL reservesPublishButtonSpace;
 @end
 
 @implementation _DEInspectorValueContainer
@@ -49,6 +50,7 @@
   }
 
   _valueView = valueView;
+  _reservesPublishButtonSpace = YES;
   [self addSubview:_valueView];
   if (hasPublishButton) {
     _publishButton = [[DEInspectorPublishPortButton alloc] initWithFrame:CGRectZero];
@@ -65,6 +67,13 @@
   [self setNeedsLayout];
 }
 
+- (void)setReservesPublishButtonSpace:(BOOL)reservesPublishButtonSpace
+{
+  DSetterReturnIfSameValue(_reservesPublishButtonSpace, reservesPublishButtonSpace);
+  _reservesPublishButtonSpace = reservesPublishButtonSpace;
+  [self setNeedsLayout];
+}
+
 #pragma mark - Properties
 
 - (BOOL)wantsLayoutOnBackingScaleFactorChange
@@ -74,9 +83,14 @@
 
 #pragma mark - Layout & Display
 
+- (BOOL)_hasPublishButtonSpace
+{
+  return _context == DEInspectorRowContextDefault && _reservesPublishButtonSpace;
+}
+
 - (const origami::ui::core::SizeConstraints)sizeConstraints
 {
-  const BOOL renderPublishButtons = _context == DEInspectorRowContextDefault;
+  const BOOL renderPublishButtons = [self _hasPublishButtonSpace];
   origami::ui::core::SizeConstraints adjusted = _valueView.sizeConstraints;
   CGFloat adjustedMin = adjusted.width.min + ((renderPublishButtons ? kPublishButtonSize : CGSizeZero).width + 1);
   if (adjusted.width.isFixed() || adjustedMin > adjusted.width.max) {
@@ -92,7 +106,7 @@
   [super layout];
   const CGRect bounds = self.bounds;
   const CGFloat scale = self.de_backingScaleFactor;
-  const BOOL renderPublishButtons = _context == DEInspectorRowContextDefault;
+  const BOOL renderPublishButtons = [self _hasPublishButtonSpace];
   const CGRect publishButtonFrame = {
     .origin = {.x = CGRectGetMinX(bounds),
                .y = roundToPixelGrid(CGRectGetMidY(bounds) - (kPublishButtonSize.height / 2), scale)},
@@ -156,6 +170,7 @@
   [self addSubview:_labelField];
 
   _labelWidth = 72;
+  _reservesPublishButtonSpace = YES;
 
   _valueContainers = @[];
   _buttons = @[];
@@ -229,6 +244,23 @@ NS_INLINE CGFloat contentLayoutPadding(const DEInspectorRowContext context)
   [self setNeedsLayout:YES];
 }
 
+- (void)setLabelWidthIsFixed:(BOOL)labelWidthIsFixed
+{
+  DSetterReturnIfSameValue(_labelWidthIsFixed, labelWidthIsFixed);
+  _labelWidthIsFixed = labelWidthIsFixed;
+  [self setNeedsLayout:YES];
+}
+
+- (void)setReservesPublishButtonSpace:(BOOL)reservesPublishButtonSpace
+{
+  DSetterReturnIfSameValue(_reservesPublishButtonSpace, reservesPublishButtonSpace);
+  _reservesPublishButtonSpace = reservesPublishButtonSpace;
+  for (_DEInspectorValueContainer *container in _valueContainers) {
+    container.reservesPublishButtonSpace = reservesPublishButtonSpace;
+  }
+  [self setNeedsLayout:YES];
+}
+
 - (void)setValues:(NSArray<__kindof NSView<DEUIWithSizeConstraints> *> *)values
 {
   [self setValues:values canPublishComponents:NO];
@@ -249,6 +281,7 @@ NS_INLINE CGFloat contentLayoutPadding(const DEInspectorRowContext context)
     _DEInspectorValueContainer *container = [[_DEInspectorValueContainer alloc] initWithValueView:subview
                                                                                  hasPublishButton:canPublishComponents];
     container.context = _context;
+    container.reservesPublishButtonSpace = _reservesPublishButtonSpace;
     [container.publishButton addTarget:self
                                 action:@selector(_onTogglePublishSubport:)
                       forControlEvents:DEControlEventMouseUpInside];
@@ -332,7 +365,8 @@ NS_INLINE CGFloat contentLayoutPadding(const DEInspectorRowContext context)
       const CGFloat availableWidth = CGRectGetWidth(bounds) - CGRectGetMaxX(publishButtonFrame);
       const CGFloat proportionalWidth = availableWidth * 0.35;
       const CGFloat kMaxLabelWidth = 200;
-      labelSize.width = std::max(_labelWidth, std::min(proportionalWidth, kMaxLabelWidth));
+      labelSize.width =
+        _labelWidthIsFixed ? _labelWidth : std::max(_labelWidth, std::min(proportionalWidth, kMaxLabelWidth));
       return {.origin = {.x = CGRectGetMaxX(publishButtonFrame),
                          .y = roundToPixelGrid((_contentLayout.componentHeight - labelSize.height) / 2,
                                                [self _backingScaleFactor])},

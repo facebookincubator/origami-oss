@@ -151,6 +151,7 @@
 #import <EditorModel/DEInsertionModel.h>
 #import <EditorModel/DEModel.h>
 #import <EditorUI/DEDebugConsoleViewController.h>
+#import <EditorUI/DEDeviceBuilderWindowController.h>
 #import <EditorUtils/DEConnectionDraggingTarget.h>
 #import <EditorUtils/DEPatchLayoutCoordinator.h>
 #import <EditorUtils/DEPatchToImage.h>
@@ -215,6 +216,7 @@
 #import <Model/DEResourceInfo.h>
 #import <Model/DEResourceInfo+Utils.h>
 #import <Model/DEResourceSource.h>
+#import <Model/DESelectedDevice.h>
 #import <Model/DETextAttributesModel.h>
 #import <Model/DETypeInfo+Factories.h>
 #import <Model/DEValueFormatter.h>
@@ -267,7 +269,6 @@ typedef NS_ENUM(NSInteger, DEEditorLastActiveEditor) {
   DEEditorLastActiveEditorCanvas,
   DEEditorLastActiveEditorPatchGraph,
 };
-
 
 static NSString *const kDERestartTouchBarIdentifier = @"com.facebook.origami.restart";
 static NSString *const kDEInsertLayerTouchBarIdentifier = @"com.facebook.origami.insertlayer";
@@ -471,8 +472,10 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   // gets applied
   BOOL _allowMutationsWhileUnlinking;
 
-
   id<DELoginNotification> _certificateNotification;
+
+  /// What the device builder calls to use its device in this document, if this document opened it.
+  void (^_useDeviceHandler)(DEDeviceInfo *);
 }
 
 @synthesize editor = _editor;
@@ -557,7 +560,6 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
                                                 editor:strongEditor.editor];
       };
   }
-
 
   _engineBridge = document.engineBridge;
 
@@ -670,7 +672,6 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
   _interactionsTableController.modelController = self.modelController;
   _interactionsTableController.delegate = self;
   [hudSurfaces addObject:_interactionsTableController];
-
 
   _assetManagerHUDController = [[DEAssetManagerHUDController alloc] initWithModelController:self.modelController
                                                                                    document:self.document
@@ -1000,6 +1001,11 @@ static const CGFloat kDEGeneratedPreviewImageScale = 1.0;
 
   // Update editor state with current state for document so it will be persisted.
   [self _saveToEditorState:_document.editorState];
+
+  // The device builder can't use its device in a closed document.
+  if (_useDeviceHandler && _useDeviceHandler == [DEDeviceBuilderWindowController sharedController].useDeviceHandler) {
+    [DEDeviceBuilderWindowController sharedController].useDeviceHandler = nil;
+  }
 
   [_modelController removeModelObserver:self];
   [_modelController invalidate];
@@ -6161,7 +6167,9 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
     [_shareController realDevicesDisconnected];
   }
 
-  _devicePickerController.simulatedDevices = [DEDeviceLibrary sharedLibrary].devices;
+  DEDeviceLibrary *const library = [DEDeviceLibrary sharedLibrary];
+  _devicePickerController.customDeviceURLs = [NSSet setWithArray:[library.userDevices valueForKey:@"bundleURL"]];
+  _devicePickerController.simulatedDevices = library.devices;
   _mirrorToProvider.realDevices = allDevices;
   _mirrorToProvider.ownedDevice =
     [_remoteViewersManager desiredDeviceForViewerOwner:_floatingViewerController.viewerController];
@@ -6187,13 +6195,35 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
 
 #pragma mark - DEDeviceLibraryObserver
 
+/// The current device changed in the library. Nothing to undo, but the document stores the device's screen, so it has a
+/// change to save.
+- (void)_replaceBaseDevice:(DEDeviceInfo *)device
+{
+  DESelectedDevice *const old = _modelController.composition.root.editorData.selectedDevice;
+  self.baseDevice = device;
+  if (![_modelController.composition.root.editorData.selectedDevice isEqual:old]) {
+    [_document updateChangeCount:NSChangeDone];
+  }
+}
+
 - (void)deviceLibrary:(DEDeviceLibrary *)deviceLibrary addedDevice:(DEDeviceInfo *)device
 {
   [self _updateDevicePickerData];
 
   // If the new device is our current, then update!
-  if ([device.key isEqualToString:_baseDevice.key]) {
-    self.baseDevice = device;
+  if ([device.key isEqualToString:_baseDevice.key] && ![deviceLibrary hasDevice:_baseDevice]) {
+    [self _replaceBaseDevice:device];
+  }
+}
+
+- (void)deviceLibrary:(DEDeviceLibrary *)deviceLibrary removedDevice:(DEDeviceInfo *)device
+{
+  [self _updateDevicePickerData];
+
+  // A custom device we show was deleted: show the default device, or another with its key, as opening the document again
+  // would.
+  if ([device.key isEqualToString:_baseDevice.key] && ![deviceLibrary hasDevice:_baseDevice]) {
+    [self _replaceBaseDevice:[deviceLibrary deviceWithKey:_baseDevice.key] ?: deviceLibrary.defaultDevice];
   }
 }
 
@@ -6273,7 +6303,6 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
   if ((!_document && !currentDocument) || _document != currentDocument) {
     return;
   }
-
 
   // If we got this far, then we want to auto-connect to the device.
 
@@ -6390,7 +6419,6 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
                            if (!strongSelf2) {
                              return;
                            }
-
                          }];
      }];
 }
@@ -6473,6 +6501,12 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
 {
   DLogDebug(@"Make simulated device current %@", device);
 
+  // Undo brings back the device as it was when picked: use it as it is now, if it still exists.
+  DEDeviceLibrary *const library = [DEDeviceLibrary sharedLibrary];
+  if (![library hasDevice:device]) {
+    device = [library deviceWithKey:device.key ?: @""] ?: library.defaultDevice;
+  }
+
   NSString *fromDevice = _baseDevice.displayName ?: @"Unknown Device";
   NSString *toDevice = device.displayName ?: @"Unknown Device";
   NSDictionary *analyticsInfo = @{
@@ -6504,6 +6538,33 @@ template <typename T> static DEPatchInstance *_firstLayer(NSArray<NSNumber *> *p
 {
   self.deviceColor = deviceColor;
   self.floatingViewerController.viewerController.deviceColor = deviceColor;
+}
+
+- (void)devicePickerCreateCustomDevice:(DEDevicePickerController *)picker
+{
+  [self._deviceBuilder showNewDevice];
+}
+
+- (void)devicePicker:(DEDevicePickerController *)picker editCustomDevice:(DEDeviceInfo *)device
+{
+  [self._deviceBuilder showDevice:device];
+}
+
+/// The device builder, set to offer its device to this document.
+- (DEDeviceBuilderWindowController *)_deviceBuilder
+{
+  DEDeviceBuilderWindowController *const builder = [DEDeviceBuilderWindowController sharedController];
+  __weak DEEditorViewController *weakSelf = self;
+  builder.useDeviceHandler = ^(DEDeviceInfo *device) {
+    DEEditorViewController *const strongSelf = weakSelf;
+    if (!strongSelf) {
+      return;
+    }
+    [strongSelf->_devicePickerController pickSimulatedDevice:device deviceColor:nil];
+    [strongSelf.view.window makeKeyAndOrderFront:nil];
+  };
+  _useDeviceHandler = builder.useDeviceHandler;
+  return builder;
 }
 
 - (DEPatchPickerController *)layerPickerController
@@ -7110,7 +7171,6 @@ NS_INLINE void DECopyIdentifier(DEIdentifier identifier)
   [_editor insertInsertionModel:[self.currentContainerInsertionModel insertionModelWithPatch:restored]];
 }
 
-
 #pragma mark - DELoginObserver
 
 - (void)loginProviderDidChangeLoginState:(id<DELoginProvider>)provider
@@ -7687,7 +7747,6 @@ NS_INLINE void DECopyIdentifier(DEIdentifier identifier)
 - (void)saveToDeviceShareDestinationProvider:(DESaveToDeviceShareDestinationProvider *)provider
                         didSaveToDestination:(DEShareDestination *)destination
 {
-
   [self shareToDevice:destination];
 }
 
